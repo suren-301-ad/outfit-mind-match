@@ -1,0 +1,200 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Wearable Design System - Smart Wardrobe App */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@layer base {
+  :root {
+    /* Core neutral palette - sophisticated and minimal */
+    --background: 0 0% 98%;
+    --foreground: 220 13% 13%;
+    
+    /* Primary brand colors - muted navy and beige */
+    --primary: 220 13% 18%;
+    --primary-foreground: 0 0% 98%;
+    --primary-soft: 220 13% 25%;
+    
+    /* Secondary palette - warm beige tones */
+    --secondary: 30 20% 92%;
+    --secondary-foreground: 220 13% 18%;
+    --secondary-soft: 30 20% 88%;
+    
+    /* Accent colors - olive and muted tones */
+    --accent: 80 12% 85%;
+    --accent-foreground: 220 13% 18%;
+    --accent-olive: 80 20% 50%;
+    
+    /* Neutral grays */
+    --muted: 220 13% 95%;
+    --muted-foreground: 220 9% 46%;
+    --muted-dark: 220 13% 91%;
+    
+    /* Surface colors for neumorphic design */
+    --surface: 0 0% 98%;
+    --surface-raised: 0 0% 100%;
+    --surface-sunken: 220 13% 96%;
+    
+    /* Border and input */
+    --border: 220 13% 91%;
+    --input: 220 13% 96%;
+    --ring: 220 13% 18%;
+    
+    /* Status colors */
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --success: 140 65% 50%;
+    --warning: 38 92% 50%;
+    
+    /* Neumorphic shadows */
+    --shadow-neumorphic-light: 0 0% 100%;
+    --shadow-neumorphic-dark: 220 13% 85%;
+    
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-soft)));
+    --gradient-surface: linear-gradient(145deg, hsl(var(--surface)), hsl(var(--muted)));
+    --gradient-hero: linear-gradient(135deg, hsl(var(--surface)) 0%, hsl(var(--secondary)) 100%);
+    
+    --radius: 16px;
+    
+    /* Card colors */
+    --card: 0 0% 100%;
+    --card-foreground: 220 13% 13%;
+    
+    /* Popover colors */
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 13% 13%;
+
+    --sidebar-background: 0 0% 98%;
+
+    --sidebar-foreground: 240 5.3% 26.1%;
+
+    --sidebar-primary: 240 5.9% 10%;
+
+    --sidebar-primary-foreground: 0 0% 98%;
+
+    --sidebar-accent: 240 4.8% 95.9%;
+
+    --sidebar-accent-foreground: 240 5.9% 10%;
+
+    --sidebar-border: 220 13% 91%;
+
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-inter;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+}
+
+@layer components {
+  /* Neumorphic Design Components */
+  .neomorphic-card {
+    @apply bg-surface border-0 rounded-2xl;
+    box-shadow: 
+      8px 8px 16px hsl(var(--shadow-neumorphic-dark) / 0.2),
+      -8px -8px 16px hsl(var(--shadow-neumorphic-light) / 0.8);
+  }
+  
+  .neomorphic-pressed {
+    @apply bg-surface-sunken;
+    box-shadow: 
+      inset 4px 4px 8px hsl(var(--shadow-neumorphic-dark) / 0.2),
+      inset -4px -4px 8px hsl(var(--shadow-neumorphic-light) / 0.8);
+  }
+  
+  .neomorphic-button {
+    @apply bg-surface border-0 rounded-xl px-6 py-3 font-medium transition-all duration-200;
+    box-shadow: 
+      4px 4px 8px hsl(var(--shadow-neumorphic-dark) / 0.15),
+      -4px -4px 8px hsl(var(--shadow-neumorphic-light) / 0.9);
+  }
+  
+  .neomorphic-button:hover {
+    @apply transform -translate-y-0.5;
+    box-shadow: 
+      6px 6px 12px hsl(var(--shadow-neumorphic-dark) / 0.2),
+      -6px -6px 12px hsl(var(--shadow-neumorphic-light) / 1);
+  }
+  
+  .neomorphic-button:active {
+    @apply transform translate-y-0;
+    box-shadow: 
+      inset 2px 2px 4px hsl(var(--shadow-neumorphic-dark) / 0.2),
+      inset -2px -2px 4px hsl(var(--shadow-neumorphic-light) / 0.8);
+  }
+  
+  /* Gradient backgrounds */
+  .gradient-hero {
+    background: var(--gradient-hero);
+  }
+  
+  .gradient-surface {
+    background: var(--gradient-surface);
+  }
+  
+  /* Custom animations */
+  .float {
+    animation: float 3s ease-in-out infinite;
+  }
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  
+  /* Fashion-focused styling */
+  .wardrobe-grid {
+    @apply grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4;
+  }
+  
+  .outfit-card {
+    @apply neomorphic-card p-4 hover:shadow-lg transition-all duration-300;
+  }
+}
