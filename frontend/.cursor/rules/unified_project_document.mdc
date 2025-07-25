@@ -1,0 +1,206 @@
+---
+description: Apply these rules when making changes to the project
+globs:
+alwaysApply: true
+---
+
+Update this rule if user requested changes to the project requirement, etc.
+# Unified Project Documentation
+
+## Project Requirements Document (PRD)
+
+### 1. Project Overview
+
+OutfitMind is a smart wardrobe web application that helps users organize, style, and refresh their clothing collections using AI-powered features. By uploading photos of garments, users can tag items easily and receive daily outfit suggestions based on weather and personal style. This tool aims to simplify morning routines, reduce wardrobe waste, and encourage more sustainable clothing use.
+
+The app is being built to solve two main problems: first, daily outfit planning can be time-consuming and stressful; second, many people under-utilize what they already own. Key success measures include achieving at least 30% daily active use, 80% satisfaction with outfit recommendations, and a 20% drop in unworn items per user within two months.
+
+### 2. In-Scope vs. Out-of-Scope
+
+In-Scope (MVP – Version 1)
+
+*   **Account Management**: Email/password, Google, and Apple sign-up/login.
+*   **Wardrobe Upload & Management**: Photo upload with cropping, automatic background removal, AI-powered tagging (type/color/style), and manual override.
+*   **Daily Outfit Suggestions**: Browser geolocation → OpenWeatherMap API → style rules to generate looks.
+*   **Styling Tips & Care Advice**: Accessory ideas and clothing care instructions with each outfit.
+*   **Fixed-Grid Moodboard Creator**: Drag-and-drop interface, export as PNG or PDF.
+*   **Wear-Frequency Tracker & Notifications**: Visual dashboard plus in-app and email reminders to rotate or launder items.
+*   **Local Store & Discount Suggestions**: Curated API feed of nearby or online retailer offers.
+*   **Shareable Read-Only Links**: Public outfit or moodboard pages without expiration or passwords.
+
+Out-of-Scope (Planned for Later Phases)
+
+*   Custom style tag creation by users.
+*   Trip Packing Assistant.
+*   Automated Laundry Mode reintegration.
+*   Advanced affiliate scraper beyond simple API.
+*   In-depth social features (comments, likes).
+
+### 3. User Flow
+
+When a new user visits wearable.ai, they see a clean welcome page prompting them to sign up via email, Google, or Apple. After verifying their account, they select a primary style aesthetic from a fixed list (for example, Minimalist, Streetwear, Old Money, Vintage, or Casual). They’re then directed to the Wardrobe page, where clicking “Upload Item” opens a cropping tool and background removal editor. An AI service analyzes the image to suggest type, color, and style tags, which the user can adjust before saving.
+
+Each morning, OutfitMind automatically detects the user’s location (with permission) and fetches weather data. The app presents an outfit recommendation that matches the forecast, chosen aesthetic, and wardrobe inventory. Users can view styling tips and care advice, build moodboards on a fixed grid and export them, browse local store deals, receive rotation or laundry reminders, and generate read-only share links—all without leaving the main interface.
+
+### 4. Core Features
+
+*   **Authentication & Profile**: Email/password plus OAuth (Google, Apple) sign-up/login; profile settings include preferred aesthetic.
+*   **Wardrobe Upload & Tagging**: Built-in cropping and auto background removal; AI-powered recognition for item category, color, and style tags; manual corrections.
+*   **Daily Outfit Suggestions**: Combines browser geolocation, weather data, and style rules; presents looks in neumorphic UI cards.
+*   **Styling Tips & Clothing Care**: Provides accessory pairings, fabric-safe laundry tips, and layering suggestions.
+*   **Moodboard Creator**: Fixed-grid canvas for dragging wardrobe items into slots; export boards as images or PDFs.
+*   **Wear-Frequency Tracker & Notifications**: Logs how often each item is worn; sends in-app and email alerts for rotation or laundering.
+*   **Local Store & Discount Suggestions**: Displays curated retailer offers via API; highlights in-store availability and discounts.
+*   **Shareable Read-Only Links**: Generates public URLs for outfits and moodboards without expiry or password.
+
+### 5. Tech Stack & Tools
+
+*   **Frontend**: Next.js with React, Tailwind CSS, Material UI components, Neumorphic design library, Recharts for analytics.
+*   **Backend & Storage**: Node.js with Express, MongoDB (primary), Cloudinary for image hosting.
+*   **APIs & AI Services**: OpenWeatherMap API for weather, Affiliate Retailer API for deals, AI image recognition (custom model or third-party), remove.bg for background removal.
+*   **Authentication & Hosting**: NextAuth.js for email and OAuth, deployed on Vercel (domain: wearable.ai).
+*   **Developer Tools**: Cursor IDE, Replit, Lovable.dev for scaffolding front-end modules.
+
+### 6. Non-Functional Requirements
+
+*   **Performance**: Page load under 2 seconds on 3G; AI tagging response under 1.5 seconds.
+*   **Security & Compliance**: HTTPS by default, encryption in transit and at rest, OWASP Top 10 protections, GDPR compliance.
+*   **Scalability**: Serverless functions on Vercel for horizontal scaling; database indexing on key fields.
+*   **Usability**: WCAG 2.1 AA accessibility standard; fully responsive design.
+
+### 7. Constraints & Assumptions
+
+*   AI image recognition relies on third-party service availability.
+*   MVP assumes users grant geolocation permission; no ZIP code fallback in this version.
+*   Style options are fixed (Minimalist, Streetwear, Old Money, Vintage, Casual).
+*   Cloudinary free-tier limits apply; budget for overages if needed.
+*   Affiliate API rate limit estimated at 1,000 calls per day.
+
+### 8. Known Issues & Potential Pitfalls
+
+*   **API Rate Limits**: Mitigation by caching weather and store data locally.
+*   **Background Removal Errors**: Mitigation by offering manual cropping override.
+*   **Geolocation Denial**: Future fallbacks to manual city/ZIP entry.
+*   **Image Upload Failures**: Enforce file size/type limits (max 5 MB, JPG/PNG) with clear error messages.
+*   **Privacy Concerns**: Provide a clear privacy policy and options to delete items or accounts.
+
+## App Flow Document
+
+### Onboarding and Sign-In/Sign-Up
+
+A new user arrives at wearable.ai and sees a simple welcome screen offering sign-up options via email, Google, or Apple. After choosing a method, the user completes the registration form or OAuth flow, confirms their account, and is prompted to pick one of the fixed style aesthetics. Once selected, they are taken directly to their personal Wardrobe page.
+
+### Main Dashboard or Home Page
+
+After logging in, the user lands on the Dashboard, which features a sidebar with icons for Wardrobe, Suggestions, Moodboards, Stats, and Settings. The main area shows today’s outfit suggestion in a card layout, with weather details at the top. Quick-access buttons let users upload new items, view recent moodboards, or check analytics on wear frequency.
+
+### Detailed Feature Flows and Page Transitions
+
+On the Wardrobe page, clicking “Upload Item” opens a modal with cropping and background removal tools. After saving tags, the new piece appears in a grid. From Suggestions, users can tap an outfit card to expand styling tips and care advice. Moodboards loads a fixed-grid canvas where items from the Wardrobe can be dragged into slots; a click on “Export” generates a downloadable image or PDF. In Local Store, scrolling shows retailer deals fetched via API. Sharing any outfit or board generates a public link immediately displayed in a dialog.
+
+### Settings and Account Management
+
+In Settings, users can update their name, email, password, or linked social accounts. Notification preferences allow toggling in-app alerts or email reminders for wear-frequency and laundry mode. After saving any settings, a confirmation toast appears and a link takes them back to their previous page—Dashboard, Wardrobe, or anywhere they came from.
+
+### Error States and Alternate Paths
+
+If image upload fails because the file is too large or the network drops, an inline error message explains the problem and suggests selecting a smaller file. Denied location access triggers a prompt explaining why geolocation is needed; though in MVP there is no manual ZIP entry, the user can try again or grant permission later. For any server timeout, a friendly fallback screen offers a retry button.
+
+### Conclusion and Overall App Journey
+
+Overall, a user signs up, uploads wardrobe items with AI-assisted tagging, and each morning sees a weather-aware outfit suggestion. They can refine their collection, create moodboards, browse local deals, track wear stats, and share looks seamlessly. Settings and error handling keep the experience smooth, guiding users back into the main flow quickly.
+
+## Tech Stack Document
+
+### Frontend Technologies
+
+*   Next.js with React for fast server-side rendering and static page generation.
+*   Tailwind CSS for utility-first styling and rapid layout design.
+*   Material UI and Neumorphic component library for consistent, soft UI elements.
+*   Recharts for interactive wear-frequency analytics and visual dashboards.
+
+### Backend Technologies
+
+*   Node.js with Express for a lightweight, scalable server framework.
+*   MongoDB as the primary document database for flexible wardrobe data storage.
+*   Cloudinary for efficient, optimized image hosting and delivery.
+*   NextAuth.js for secure email/password and OAuth authentication.
+
+### Infrastructure and Deployment
+
+*   Vercel for hosting frontend and serverless API routes with seamless CI/CD.
+*   Git-based version control (GitHub or GitLab) integrated with Vercel for automatic deployments.
+*   Environment management via Vercel dashboard and .env files for secrets.
+
+### Third-Party Integrations
+
+*   OpenWeatherMap API for real-time weather data used in outfit recommendations.
+*   Affiliate Retailer API for fetching local and online store discounts.
+*   AI Image Recognition Service (custom model or third-party) for tagging uploads.
+*   remove.bg API for automatic background removal during photo upload.
+*   Browser Geolocation API to detect user location with consent.
+
+### Security and Performance Considerations
+
+*   Enforce HTTPS on all routes and encrypt data in transit and at rest.
+*   Implement OWASP Top 10 mitigations and regular security audits.
+*   Use serverless caching or in-memory cache (e.g., Redis) for rate-limited APIs.
+*   Optimize images with Cloudinary transformations and lazy load assets.
+
+### Conclusion and Overall Tech Stack Summary
+
+This stack combines modern, scalable tools—Next.js for a snappy frontend, Node.js/Express for a robust backend, MongoDB and Cloudinary for flexible storage, and proven APIs for weather and AI features. Security and performance are baked into each layer, matching OutfitMind’s goals for usability, speed, and reliability.
+
+## Frontend Guidelines Document
+
+### Frontend Architecture
+
+The frontend is built with Next.js, giving us hybrid rendering: server-side for fast first paint and static pages for cost-effective scalability. Components live in a clear folder structure (pages/, components/, styles/) so new views or widgets can be added without confusion. This approach keeps code organized, maintainable, and performant.
+
+### Design Principles
+
+We focus on clarity, ease of use, and accessibility. Interfaces use generous white space, clear typography, and intuitive icons. All interactive elements follow WCAG guidelines for contrast and keyboard navigation, ensuring the app works well for everyone.
+
+### Styling and Theming
+
+Tailwind CSS provides utility classes that speed up styling and enforce consistency. We use a neutral color palette—whites, off-blacks, beige, olive, and muted navy—with occasional accent hues. Our typography relies on a rounded sans-serif like Inter or Poppins. Neumorphic shadows and Material UI forms add depth and familiarity.
+
+### Component Structure
+
+Each UI element is a reusable React component, from simple buttons to complex MoodboardCanvas widgets. Shared components live in a /components/common folder, while page-specific ones sit alongside their pages. This separation encourages reuse and reduces duplication.
+
+### State Management
+
+We use React Context for global state (user profile, theme, notifications) and local component state for UI details. Complex data fetching (wardrobe items, suggestions) uses SWR for caching and revalidation, keeping data fresh without overfetching.
+
+### Routing and Navigation
+
+Next.js file-based routing handles page transitions. A persistent sidebar or top bar shows main sections. Link components provide prefetching for fast navigation, and dynamic routes (e.g., /wardrobe/[itemId]) let users deep-link to specific content.
+
+### Performance Optimization
+
+We lazy-load heavy components like Moodboards and analytics charts. Code splitting is automatic in Next.js, but we also review bundle sizes with built-in tools. Images from Cloudinary use responsive formats and lazy loading to minimize initial load.
+
+### Testing and Quality Assurance
+
+Unit tests with Jest and React Testing Library cover key components. Integration tests run in CI to verify API routes and UI flows. End-to-end tests with Playwright simulate user journeys from upload to sharing, ensuring core features always work.
+
+### Conclusion and Overall Frontend Summary
+
+This frontend setup balances developer productivity, user performance, and maintainability. With Next.js, Tailwind CSS, and a component-driven architecture, OutfitMind delivers a polished, accessible experience that can grow smoothly as features expand.
+
+## Implementation Plan
+
+1.  **Setup & Initialization**: Create monorepo with Next.js app and Express server. Configure TypeScript, ESLint, Prettier, and Tailwind CSS.
+2.  **Authentication Module**: Integrate NextAuth.js for email/password, Google, and Apple sign-in. Build basic profile pages.
+3.  **Wardrobe Upload Flow**: Implement file upload component with cropping and remove.bg API. Hook up AI image recognition service and Cloudinary storage.
+4.  **Daily Suggestions API**: Build endpoint combining browser geolocation, OpenWeatherMap data, and style rules. Display suggestions in the dashboard.
+5.  **Styling Tips & Care Advice**: Create data schema for tips, design expandable UI cards, and link to outfit results.
+6.  **Moodboard Creator**: Develop fixed-grid canvas component, drag-and-drop logic, and export to PNG/PDF.
+7.  **Wear-Frequency Tracker & Notifications**: Log wear data in MongoDB, build analytics endpoints, and schedule in-app/email reminders.
+8.  **Local Store & Discount Integration**: Connect Affiliate Retailer API, build UI for listing deals, and handle caching.
+9.  **Shareable Links**: Develop public read-only routes for outfits and moodboards; ensure no auth required.
+10. **Settings & Error Handling**: Build settings page, handle edge cases for file uploads, geolocation denial, and server errors.
+11. **Testing & QA**: Write unit, integration, and end-to-end tests; run security and performance audits.
+12. **Deployment & Monitoring**: Deploy on Vercel, set up environment variables, logging, and basic monitoring/alerts.
+13. **Launch & Feedback Loop**: Release MVP, collect user feedback, measure key metrics, and plan next features (packing assistant, laundry mode, social features).

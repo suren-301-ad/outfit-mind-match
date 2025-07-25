@@ -1,0 +1,147 @@
+---
+description: Apply these rules when making changes to the project
+globs:
+alwaysApply: true
+---
+
+Update this rule if user requested changes to the project requirement, etc.
+# Project Requirements Document (PRD): Wearable– Smart Wardrobe App
+
+## 1. Project Overview
+
+Wearable is a web-based smart wardrobe application that helps fashion-conscious users organize, style, and upgrade their clothing collections with AI-powered insights. By letting users upload photos of their garments, tag them with smart suggestions, and receive daily outfit ideas tailored to the weather and personal style, Wearable removes decision fatigue from morning routines and encourages more sustainable wardrobe use.
+
+This app is being built to solve two core problems: (1) the struggle to plan stylish outfits every day and (2) under-utilization of existing clothing pieces. Key success criteria include:
+
+*   High user engagement (daily active users ≥ 30 %)
+*   80 %+ satisfaction rating on outfit recommendations
+*   Reduction in “unworn” items per user by 20 % within two months
+
+## 2. In-Scope vs. Out-of-Scope
+
+### In-Scope (MVP – Version 1)
+
+*   **Account Management**: Email, Google, and Apple sign-up/log-in
+*   **Wardrobe Upload & Management**: Photo upload with cropping, automatic background removal, AI-powered tagging (type/color/style), manual override
+*   **Daily Outfit Suggestions**: Uses browser geolocation → OpenWeatherMap API → style rules to generate outfits
+*   **Styling Tips & Care Advice**: Contextual suggestions for accessories and laundry/care instructions
+*   **Fixed‐Grid Moodboard Creator**: Drag‐and‐drop interface, export as PNG/PDF
+*   **Wear‐Frequency Tracker & Notifications**: Visual dashboard + in-app/email reminders for rotation
+*   **Local Store & Discount Suggestions**: API‐driven feed of curated retailer offers
+*   **Shareable Read‐Only Links**: Public outfit/moodboard pages without expiration or passwords
+
+### Out-of-Scope (Planned for Later Phases)
+
+*   **Custom Style Tag Creation** (only fixed set provided)
+*   **Trip Packing Assistant**
+*   **Laundry Mode Automation** (flagging & reintegration)
+*   **Advanced Affiliate Scraper** (beyond simple API feed)
+*   **In-depth Social Features** (comments, likes)
+
+## 3. User Flow
+
+When a new user visits wearable.ai, they land on a welcome page prompting them to sign up via email, Google, or Apple. After confirming their account, they choose one primary style aesthetic from a fixed list (e.g., Minimalist, Streetwear, Old Money). They’re then directed to the Wardrobe page, where they click “Upload Item” to open a simple cropping tool. Once the background is removed automatically, an AI model analyzes the image to suggest item type, dominant colors, and style tags. The user reviews and saves the entry, which now appears in their personal gallery.
+
+Each morning, Wearable automatically detects the user’s location (with permission) to pull weather data. Based on forecasted conditions and the user’s style preference, the app generates a tailored outfit recommendation. The user can view styling tips, accessory pairings, and care instructions alongside the look. At any time, they can build moodboards in a fixed‐grid layout by dragging saved items into slots and exporting the final board as an image or PDF. They can also browse local store suggestions, receive notifications if an item hasn’t been worn recently, and share read-only links to friends without logging in.
+
+## 4. Core Features
+
+*   **Authentication & Profile**\
+    • Email/password, Google, Apple sign-up/login\
+    • Basic profile settings (name, preferred aesthetic)
+*   **Wardrobe Upload & Tagging**\
+    • Image cropping & automatic background removal\
+    • AI‐powered recognition for item type, color palette, style tags\
+    • Manual tag override & validation
+*   **Daily Outfit Suggestions**\
+    • Browser geolocation → weather lookup (OpenWeatherMap)\
+    • Style‐ and color‐matching algorithms\
+    • Neumorphic UI cards for outfit presentation
+*   **Styling Tips & Clothing Care**\
+    • Fabric treatment advice, laundry guidelines\
+    • Accessory pairing suggestions
+*   **Moodboard Creator (Fixed Grid)**\
+    • Drag‐and‐drop wardrobe items into predefined slots\
+    • Export as PNG or PDF
+*   **Wear‐Frequency Tracker & Notifications**\
+    • Automatic logging of wear counts\
+    • In-app and email reminders for rotation
+*   **Local Store & Discount Suggestions**\
+    • Curated API feed of nearby/online retailers\
+    • Display of current discounts and affiliate offers
+*   **Shareable Read-Only Links**\
+    • Public links for outfits and moodboards\
+    • No expiration or password protection
+
+## 5. Tech Stack & Tools
+
+**Frontend**
+
+*   Next.js (Expo or bare workflow)
+
+*   Tailwind CSS + Material UI components + Neumorphic design library
+
+    *   Recharts (stats & analytics)
+
+**Backend & Storage**
+
+*   Node.js + Express
+*   MongoDB (primary)
+*   Cloudinary (image hosting)
+
+**APIs & AI**
+
+*   OpenWeatherMap API (weather data)
+*   Affiliate Retailer API (local store suggestions)
+*   AI Image Recognition (e.g., custom TensorFlow.js model or third-party service)
+*   Background Removal Service (e.g., remove.bg API)
+
+**Authentication & Hosting**
+
+*   NextAuth.js (email + OAuth)
+*   Vercel deployment, domain: wearable.ai
+
+**IDE & Productivity Tools**
+
+*   Cursor (AI-powered coding)
+*   Replit (collaborative development)
+*   Lovable.dev (scaffold front-end modules)
+
+## 6. Non-Functional Requirements
+
+*   **Performance**:\
+    • Page load < 2 seconds on 3G network\
+    • AI tagging response < 1.5 seconds
+*   **Security & Compliance**:\
+    • HTTPS everywhere, data encryption at rest and in transit\
+    • OWASP Top 10 mitigation\
+    • GDPR compliance for user data
+*   **Scalability**:\
+    • Horizontal scaling on Vercel serverless functions\
+    • Database indexing on frequently queried fields
+*   **Usability**:\
+    • WCAG 2.1 AA accessibility standard\
+    • Mobile-responsive design
+
+## 7. Constraints & Assumptions
+
+*   AI image recognition depends on third-party model/service availability.
+*   Users will grant browser geolocation permissions; fallback to manual ZIP code entry is not in MVP.
+*   Fixed style options: Minimalist, Streetwear, Old Money, Vintage, Casual. No custom tags initially.
+*   Cloudinary free tier usage limits apply; overage may incur costs.
+*   Affiliate API rate limits: assume 1,000 calls/day.
+
+## 8. Known Issues & Potential Pitfalls
+
+*   **API Rate Limits**\
+    • Mitigation: implement simple caching layer for weather and store suggestions.
+*   **Background Removal Accuracy**\
+    • Mitigation: allow manual cropping override if auto-removal fails.
+*   **Geolocation Denial**\
+    • Mitigation: prompt user to enable location or enter ZIP code (future enhancement).
+*   **Image Upload Failures**\
+    • Mitigation: enforce file size/type limits (e.g., max 5 MB, JPG/PNG) and display clear error messages.
+*   **Data Privacy Concerns**\
+    • Mitigation: transparent privacy policy; options to delete individual items or entire account.
+
+This PRD provides an unambiguous blueprint for Wearable'sMVP. All subsequent technical documents—detailed tech stack spec, frontend guidelines, backend architecture, and implementation plan—should align directly with these requirements.
