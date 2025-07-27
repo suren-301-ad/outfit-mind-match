@@ -88,7 +88,11 @@ export const withTransaction = async <T>(
 };
 
 // Graceful shutdown
+let isClosing = false;
 export const closeDatabase = async (): Promise<void> => {
+  if (isClosing) return;
+  isClosing = true;
+  
   try {
     await pool.end();
     console.log('📦 Database pool closed');

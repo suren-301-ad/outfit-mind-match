@@ -402,11 +402,7 @@ CREATE TABLE user_activities (
     device_info JSONB,
     ip_address INET,
     
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    
-    -- Index for analytics queries
-    INDEX idx_user_activities_type_date (user_id, activity_type, created_at),
-    INDEX idx_user_activities_date (created_at)
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- =============================================
@@ -435,9 +431,7 @@ CREATE TABLE notifications (
     send_push BOOLEAN DEFAULT true,
     send_email BOOLEAN DEFAULT false,
     
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    
-    INDEX idx_notifications_user_unread (user_id, is_read, created_at)
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- =============================================
@@ -554,6 +548,13 @@ CREATE INDEX idx_store_suggestions_expires ON store_suggestions(expires_at);
 -- Outfit logs
 CREATE INDEX idx_outfit_logs_user_date ON outfit_logs(user_id, date_worn);
 CREATE INDEX idx_outfit_logs_date ON outfit_logs(date_worn);
+
+-- User activities
+CREATE INDEX idx_user_activities_type_date ON user_activities(user_id, activity_type, created_at);
+CREATE INDEX idx_user_activities_date ON user_activities(created_at);
+
+-- Notifications
+CREATE INDEX idx_notifications_user_unread ON notifications(user_id, is_read, created_at);
 
 -- =============================================
 -- TRIGGERS & FUNCTIONS
