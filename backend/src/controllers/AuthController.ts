@@ -138,7 +138,7 @@ export class AuthController {
   }
 
   // Register new user
-  async register(data: RegisterData): Promise<{ success: boolean; message: string; user: UserResponse; tokens: AuthTokens }> {
+  async register(data: RegisterData): Promise<{ success: boolean; message: string; data: UserResponse; tokens: AuthTokens }> {
     // Check if user already exists
     const existingUser = await query(
       'SELECT id FROM users WHERE email = $1',
@@ -197,14 +197,14 @@ export class AuthController {
       return {
         success: true,
         message: 'User registered successfully. Please check your email for verification.',
-        user: this.formatUserResponse(user),
+        data: this.formatUserResponse(user),
         tokens
       };
     });
   }
 
   // Login user
-  async login(data: LoginData): Promise<{ success: boolean; message: string; user: UserResponse; tokens: AuthTokens }> {
+  async login(data: LoginData): Promise<{ success: boolean; message: string; data: UserResponse; tokens: AuthTokens }> {
     // Get user by email
     const result = await query(
       `SELECT id, email, password_hash, display_name, username, style_aesthetic,
@@ -240,7 +240,7 @@ export class AuthController {
     return {
       success: true,
       message: 'Login successful',
-      user: this.formatUserResponse(user),
+      data: this.formatUserResponse(user),
       tokens
     };
   }
@@ -469,7 +469,7 @@ export class AuthController {
   }
 
   // Google OAuth authentication
-  async googleAuth(idToken: string): Promise<{ success: boolean; message: string; user: UserResponse; tokens: AuthTokens; is_new_user: boolean }> {
+  async googleAuth(idToken: string): Promise<{ success: boolean; message: string; data: UserResponse; tokens: AuthTokens; is_new_user: boolean }> {
     // TODO: Implement Google ID token verification
     // This is a placeholder - in production, verify the token with Google's API
     
@@ -516,14 +516,14 @@ export class AuthController {
     return {
       success: true,
       message: isNewUser ? 'Account created successfully' : 'Login successful',
-      user: this.formatUserResponse(userData),
+      data: this.formatUserResponse(userData),
       tokens,
       is_new_user: isNewUser
     };
   }
 
   // Apple OAuth authentication
-  async appleAuth(idToken: string): Promise<{ success: boolean; message: string; user: UserResponse; tokens: AuthTokens; is_new_user: boolean }> {
+  async appleAuth(idToken: string): Promise<{ success: boolean; message: string; data: UserResponse; tokens: AuthTokens; is_new_user: boolean }> {
     // TODO: Implement Apple ID token verification
     // This is a placeholder - similar implementation to Google OAuth
     
@@ -531,7 +531,7 @@ export class AuthController {
   }
 
   // Get current user
-  async getCurrentUser(userId: string): Promise<{ success: boolean; user: UserResponse }> {
+  async getCurrentUser(userId: string): Promise<{ success: boolean; data: UserResponse }> {
     const result = await query(
       `SELECT id, email, display_name, username, avatar_url, style_aesthetic,
               preferred_colors, avoid_colors, comfort_level, formality_preference,
@@ -540,16 +540,16 @@ export class AuthController {
       [userId]
     );
 
-    throwNotFound('User not found');
+    throwIf(result.rows.length === 0, 'User not found', 404, 'USER_NOT_FOUND');
 
     return {
       success: true,
-      user: this.formatUserResponse(result.rows[0])
+      data: this.formatUserResponse(result.rows[0])
     };
   }
 
   // Update user profile
-  async updateProfile(userId: string, data: UpdateProfileData): Promise<{ success: boolean; message: string; user: UserResponse }> {
+  async updateProfile(userId: string, data: UpdateProfileData): Promise<{ success: boolean; message: string; data: UserResponse }> {
     // Check username uniqueness if being updated
     if (data.username) {
       const existingUsername = await query(
@@ -613,7 +613,7 @@ export class AuthController {
     return {
       success: true,
       message: 'Profile updated successfully',
-      user: this.formatUserResponse(result.rows[0])
+      data: this.formatUserResponse(result.rows[0])
     };
   }
 
@@ -670,7 +670,7 @@ export class AuthController {
   }
 
   // Reactivate account
-  async reactivateAccount(email: string, password: string): Promise<{ success: boolean; message: string; user: UserResponse; tokens: AuthTokens }> {
+  async reactivateAccount(email: string, password: string): Promise<{ success: boolean; message: string; data: UserResponse; tokens: AuthTokens }> {
     const user = await query(
       `SELECT id, email, password_hash, display_name, username, style_aesthetic,
               preferred_colors, avoid_colors, comfort_level, formality_preference,
@@ -698,7 +698,7 @@ export class AuthController {
     return {
       success: true,
       message: 'Account reactivated successfully',
-      user: this.formatUserResponse(user.rows[0]),
+      data: this.formatUserResponse(user.rows[0]),
       tokens
     };
   }

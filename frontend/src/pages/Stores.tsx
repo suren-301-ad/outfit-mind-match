@@ -1,12 +1,16 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MapPin, Star, Heart, ExternalLink, Search, Filter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 
 const Stores = () => {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [likedItems, setLikedItems] = useState<Set<string>>(new Set());
@@ -70,6 +74,15 @@ const Stores = () => {
   ];
 
   const handleLikeItem = (storeId: number, itemName: string) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Sign in to continue",
+        description: "Please sign in to save your favorite items.",
+      });
+      navigate('/signin', { state: { from: { pathname: '/stores' } } });
+      return;
+    }
+
     const itemId = `${storeId}-${itemName}`;
     const newLikedItems = new Set(likedItems);
     

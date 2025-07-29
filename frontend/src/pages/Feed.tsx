@@ -104,43 +104,87 @@ const Feed = () => {
       return;
     }
 
-    setLikedPosts(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(postId)) {
-        newSet.delete(postId);
-      } else {
-        newSet.add(postId);
-      }
-      return newSet;
-    });
+    const newLikedPosts = new Set(likedPosts);
+    if (likedPosts.has(postId)) {
+      newLikedPosts.delete(postId);
+      toast({
+        title: "Post unliked",
+        description: "Removed from your liked posts.",
+      });
+    } else {
+      newLikedPosts.add(postId);
+      toast({
+        title: "Post liked!",
+        description: "Added to your liked posts.",
+      });
+    }
+    setLikedPosts(newLikedPosts);
   };
 
   const handleBookmark = (postId: number) => {
     if (!isAuthenticated) {
       toast({
         title: "Sign in to continue",
-        description: "Please sign in to bookmark posts and save your favorites.",
+        description: "Please sign in to bookmark posts.",
       });
       navigate('/signin', { state: { from: { pathname: '/feed' } } });
       return;
     }
 
-    setBookmarkedPosts(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(postId)) {
-        newSet.delete(postId);
-      } else {
-        newSet.add(postId);
-      }
-      return newSet;
+    const newBookmarkedPosts = new Set(bookmarkedPosts);
+    if (bookmarkedPosts.has(postId)) {
+      newBookmarkedPosts.delete(postId);
+      toast({
+        title: "Bookmark removed",
+        description: "Removed from your saved posts.",
+      });
+    } else {
+      newBookmarkedPosts.add(postId);
+      toast({
+        title: "Post bookmarked!",
+        description: "Saved to your bookmarks.",
+      });
+    }
+    setBookmarkedPosts(newBookmarkedPosts);
+  };
+
+  const handleComment = (postId: number) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Sign in to continue",
+        description: "Please sign in to comment on posts.",
+      });
+      navigate('/signin', { state: { from: { pathname: '/feed' } } });
+      return;
+    }
+    // Comment functionality would go here
+    toast({
+      title: "Comment feature",
+      description: "Comment functionality coming soon!",
     });
   };
 
-  const handlePostOutfit = () => {
+  const handleShare = (postId: number) => {
     if (!isAuthenticated) {
       toast({
-        title: "Sign in to post",
-        description: "Please sign in to share your outfits with the community.",
+        title: "Sign in to continue",
+        description: "Please sign in to share posts.",
+      });
+      navigate('/signin', { state: { from: { pathname: '/feed' } } });
+      return;
+    }
+    // Share functionality would go here
+    toast({
+      title: "Share feature",
+      description: "Share functionality coming soon!",
+    });
+  };
+
+  const handleCreatePost = () => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Sign in to continue",
+        description: "Please sign in to create and share your outfits.",
       });
       navigate('/signin', { state: { from: { pathname: '/feed' } } });
       return;
@@ -173,10 +217,21 @@ const Feed = () => {
   };
 
   const handleSubmitPost = () => {
-    // Here we would normally send the data to the backend
-    console.log('Submitting post:', postData);
+    if (!postData.description.trim()) {
+      toast({
+        title: "Description required",
+        description: "Please add a description for your outfit post.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Here you would typically send to API
+    toast({
+      title: "Post created!",
+      description: "Your outfit has been shared with the community.",
+    });
     
-    // For demonstration, we'll just close the dialog and reset the form
     setIsPostModalOpen(false);
     setPostData({
       description: '',
@@ -204,7 +259,7 @@ const Feed = () => {
               <p className="text-muted-foreground text-sm md:text-base">Discover style inspiration from the community</p>
             </div>
             <Button 
-              onClick={handlePostOutfit}
+              onClick={handleCreatePost}
               className="neomorphic-button bg-primary text-primary-foreground"
             >
               <Plus className="w-4 h-4 mr-2" />
@@ -376,10 +431,20 @@ const Feed = () => {
                       >
                         <Heart className={`w-5 h-5 ${likedPosts.has(post.id) ? 'fill-current' : ''}`} />
                       </Button>
-                      <Button variant="ghost" size="sm" className="p-2 text-muted-foreground">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => handleComment(post.id)}
+                        className="p-2 text-muted-foreground"
+                      >
                         <MessageCircle className="w-5 h-5" />
                       </Button>
-                      <Button variant="ghost" size="sm" className="p-2 text-muted-foreground">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => handleShare(post.id)}
+                        className="p-2 text-muted-foreground"
+                      >
                         <Share2 className="w-5 h-5" />
                       </Button>
                     </div>
@@ -426,7 +491,11 @@ const Feed = () => {
 
                   {/* Comments preview */}
                   {post.stats.comments > 0 && (
-                    <Button variant="ghost" className="text-muted-foreground p-0 h-auto mt-2 text-sm">
+                    <Button 
+                      variant="ghost" 
+                      onClick={() => handleComment(post.id)}
+                      className="text-muted-foreground p-0 h-auto mt-2 text-sm"
+                    >
                       View all {post.stats.comments} comments
                     </Button>
                   )}
