@@ -1,14 +1,29 @@
 import { useState } from 'react';
-import { RefreshCw, Heart, Share2, Cloud, Sun, Wind, Filter } from 'lucide-react';
+import { RefreshCw, Heart, Share2, Cloud, Sun, Wind, Filter, MapPin, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useLocationWeather } from '@/hooks/useLocationWeather';
 
 const Suggestions = () => {
   const { toast } = useToast();
   const [favourites, setFavourites] = useState<number[]>([]);
   const [showFilter, setShowFilter] = useState('all'); // 'all', 'favourites'
+  
+  // Real location and weather data
+  const {
+    weather,
+    weatherError,
+    weatherLoading,
+    locationError,
+    locationLoading,
+    loading,
+    refreshWeather,
+    refreshLocation,
+    isLocationSupported,
+    hasLocationPermission
+  } = useLocationWeather();
   
   // Wardrobe items (matching the items from MyWardrobe page)
   const wardrobeItems = [
@@ -34,12 +49,29 @@ const Suggestions = () => {
     ]
   });
 
-  const weatherData = {
-    location: 'San Francisco, CA',
-    temperature: '22°C',
-    condition: 'Partly Cloudy',
-    icon: Cloud
+  // Get weather icon based on condition
+  const getWeatherIcon = (condition?: string) => {
+    if (!condition) return Cloud;
+    const cond = condition.toLowerCase();
+    if (cond.includes('sun') || cond.includes('clear')) return Sun;
+    if (cond.includes('wind')) return Wind;
+    if (cond.includes('cloud')) return Cloud;
+    return Cloud;
   };
+
+  // Format weather data for display
+  const weatherData = weather ? {
+    location: `${weather.location.city}, ${weather.location.country}`,
+    temperature: `${weather.current.temperature}°C`,
+    condition: weather.current.condition,
+    icon: getWeatherIcon(weather.current.condition),
+    feelsLike: `${weather.current.feelsLike}°C`,
+    humidity: `${weather.current.humidity}%`,
+    windSpeed: `${weather.current.windSpeed} km/h`,
+    uvIndex: weather.current.uvIndex,
+    source: weather.source,
+    cached: weather.cached
+  } : null;
 
   const allOutfits = [
     { 
@@ -191,17 +223,72 @@ const Suggestions = () => {
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
-                  <weatherData.icon className="w-6 h-6 text-primary" />
+                  {loading ? (
+                    <RefreshCw className="w-6 h-6 text-primary animate-spin" />
+                  ) : weatherError || locationError ? (
+                    <AlertCircle className="w-6 h-6 text-destructive" />
+                  ) : weatherData ? (
+                    <weatherData.icon className="w-6 h-6 text-primary" />
+                  ) : (
+                    <MapPin className="w-6 h-6 text-muted-foreground" />
+                  )}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground text-base sm:text-lg">{weatherData.location}</h3>
-                  <p className="text-sm sm:text-base text-muted-foreground">{weatherData.condition} • {weatherData.temperature}</p>
+                  {weatherError || locationError ? (
+                    <>
+                      <h3 className="font-semibold text-destructive text-base sm:text-lg">Weather Unavailable</h3>
+                      <p className="text-sm sm:text-base text-muted-foreground">
+                        {locationError || weatherError}
+                      </p>
+                    </>
+                  ) : weatherData ? (
+                    <>
+                      <h3 className="font-semibold text-foreground text-base sm:text-lg">{weatherData.location}</h3>
+                      <p className="text-sm sm:text-base text-muted-foreground">
+                        {weatherData.condition} • {weatherData.temperature}
+                        {weatherData.cached && <Badge variant="secondary" className="ml-2 text-xs">Cached</Badge>}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Feels like {weatherData.feelsLike} • {weatherData.humidity} humidity • {weatherData.windSpeed} wind
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="font-semibold text-muted-foreground text-base sm:text-lg">Getting Location...</h3>
+                      <p className="text-sm sm:text-base text-muted-foreground">Please allow location access</p>
+                    </>
+                  )}
                 </div>
               </div>
-              <Button variant="outline" size="sm" className="neomorphic-button w-full sm:w-auto">
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Refresh
-              </Button>
+              <div className="flex gap-2">
+                {!isLocationSupported && (
+                  <Button variant="outline" size="sm" className="neomorphic-button" disabled>
+                    Location Not Supported
+                  </Button>
+                )}
+                {isLocationSupported && !hasLocationPermission && (
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="neomorphic-button"
+                    onClick={refreshLocation}
+                    disabled={locationLoading}
+                  >
+                    <MapPin className="w-4 h-4 mr-2" />
+                    {locationLoading ? 'Getting Location...' : 'Enable Location'}
+                  </Button>
+                )}
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="neomorphic-button w-full sm:w-auto"
+                  onClick={refreshWeather}
+                  disabled={loading}
+                >
+                  <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </Button>
+              </div>
             </div>
           </div>
 

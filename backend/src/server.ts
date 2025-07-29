@@ -93,7 +93,7 @@ app.use('/api/stores', authenticateToken, storesRoutes);
 app.use('/api/analytics', authenticateToken, analyticsRoutes);
 app.use('/api/ai', authenticateToken, aiRoutes);
 app.use('/api/moodboard', authenticateToken, moodboardRoutes);
-app.use('/api/weather', authenticateToken, weatherRoutes);
+app.use('/api/weather', weatherRoutes); // Weather data should be publicly accessible
 
 // 404 handler
 app.use('*', (req, res) => {

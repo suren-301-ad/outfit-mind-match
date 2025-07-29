@@ -33,13 +33,13 @@ export interface WeatherResponse {
 
 export class WeatherService {
   private apiKey: string;
-  private baseUrl = 'https://api.openweathermap.org/data/2.5';
+  private baseUrl = 'https://api.weatherapi.com/v1';
   private cacheExpiry = 30 * 60 * 1000; // 30 minutes
 
   constructor() {
-    this.apiKey = process.env.OPENWEATHER_API_KEY || '';
+    this.apiKey = process.env.WEATHERAPI_KEY || '';
     if (!this.apiKey) {
-      console.warn('OpenWeatherMap API key not configured. Weather features will use fallback data.');
+      console.warn('WeatherAPI.com API key not configured. Weather features will use fallback data.');
     }
   }
 
@@ -77,114 +77,141 @@ export class WeatherService {
     }
 
     try {
-      // First get coordinates for the city
-      const geoResponse = await axios.get(
-        `${this.baseUrl.replace('/data/2.5', '/geo/1.0')}/direct`,
-        {
-          params: {
-            q: city,
-            limit: 1,
-            appid: this.apiKey
-          }
-        }
-      );
-
-      if (geoResponse.data.length === 0) {
-        throw new Error('City not found');
-      }
-
-      const { lat, lon } = geoResponse.data[0];
-      return await this.getCurrentWeather(lat, lon);
+      const weatherData = await this.fetchWeatherDataByCity(city);
+      
+      // Cache the result
+      await this.cacheWeatherData(cacheKey, weatherData);
+      
+      return weatherData;
     } catch (error) {
       console.error('Weather by city failed:', error);
       return this.getFallbackWeatherByCity(city);
     }
   }
 
-  // Get weather forecast (5-day/3-hour)
+  // Get weather forecast (3-day forecast)
   async getWeatherForecast(lat: number, lon: number): Promise<WeatherData[]> {
     try {
       if (!this.apiKey) {
         return this.getFallbackForecast();
       }
 
-      const response = await axios.get(`${this.baseUrl}/forecast`, {
+      const response = await axios.get(`${this.baseUrl}/forecast.json`, {
         params: {
-          lat,
-          lon,
-          appid: this.apiKey,
-          units: 'metric'
+          key: this.apiKey,
+          q: `${lat},${lon}`,
+          days: 3,
+          aqi: 'yes',
+          alerts: 'yes'
         }
       });
 
-      return response.data.list.map((item: any) => this.mapWeatherData(item));
+      return response.data.forecast.forecastday.map((day: any) => 
+        this.mapWeatherData(day.day, day.day)
+      );
     } catch (error) {
       console.error('Weather forecast failed:', error);
       return this.getFallbackForecast();
     }
   }
 
-  // Fetch weather data from OpenWeatherMap
+  // Fetch weather data from WeatherAPI.com by coordinates
   private async fetchWeatherData(lat: number, lon: number): Promise<WeatherResponse> {
     if (!this.apiKey) {
       return this.getFallbackWeather(lat, lon);
     }
 
-    const [currentResponse, locationResponse] = await Promise.all([
-      axios.get(`${this.baseUrl}/weather`, {
-        params: {
-          lat,
-          lon,
-          appid: this.apiKey,
-          units: 'metric'
-        }
-      }),
-      axios.get(`${this.baseUrl.replace('/data/2.5', '/geo/1.0')}/reverse`, {
-        params: {
-          lat,
-          lon,
-          limit: 1,
-          appid: this.apiKey
-        }
-      })
-    ]);
+    const response = await axios.get(`${this.baseUrl}/current.json`, {
+      params: {
+        key: this.apiKey,
+        q: `${lat},${lon}`,
+        aqi: 'yes'
+      }
+    });
 
-    const current = this.mapWeatherData(currentResponse.data);
-    const location = this.mapLocationData(locationResponse.data[0], lat, lon);
+    const current = this.mapWeatherData(response.data.current);
+    const location = this.mapLocationData(response.data.location);
 
     return {
       current,
       location,
-      source: 'openweathermap',
+      source: 'weatherapi.com',
       cached: false,
       expires_at: new Date(Date.now() + this.cacheExpiry)
     };
   }
 
-  // Map API response to our weather data format
-  private mapWeatherData(data: any): WeatherData {
+  // Fetch weather data from WeatherAPI.com by city name
+  private async fetchWeatherDataByCity(city: string): Promise<WeatherResponse> {
+    if (!this.apiKey) {
+      return this.getFallbackWeatherByCity(city);
+    }
+
+    const response = await axios.get(`${this.baseUrl}/current.json`, {
+      params: {
+        key: this.apiKey,
+        q: city,
+        aqi: 'yes'
+      }
+    });
+
+    const current = this.mapWeatherData(response.data.current);
+    const location = this.mapLocationData(response.data.location);
+
     return {
-      temperature: Math.round(data.main.temp),
-      condition: data.weather[0].main,
-      humidity: data.main.humidity,
-      windSpeed: Math.round(data.wind?.speed * 3.6 || 0), // Convert m/s to km/h
-      feelsLike: Math.round(data.main.feels_like),
-      description: data.weather[0].description,
-      icon: data.weather[0].icon,
-      precipitation: data.rain?.['1h'] || data.snow?.['1h'] || 0,
-      visibility: Math.round((data.visibility || 10000) / 1000), // Convert to km
-      uvIndex: data.uvi || 0
+      current,
+      location,
+      source: 'weatherapi.com',
+      cached: false,
+      expires_at: new Date(Date.now() + this.cacheExpiry)
     };
   }
 
-  // Map location data
-  private mapLocationData(data: any, lat: number, lon: number): LocationData {
+  // Map WeatherAPI.com response to our weather data format
+  private mapWeatherData(data: any, dayData?: any): WeatherData {
+    // Use dayData for forecast, current data for current weather
+    const temp = dayData ? dayData.avgtemp_c : data.temp_c;
+    const feelsLike = dayData ? dayData.avgtemp_c : data.feelslike_c;
+    const condition = data.condition?.text || dayData?.condition?.text || 'Unknown';
+    const icon = data.condition?.icon || dayData?.condition?.icon || '';
+
     return {
-      city: data?.name || 'Unknown',
-      country: data?.country || 'Unknown',
-      lat,
-      lon,
-      timezone: data?.timezone || 'UTC'
+      temperature: Math.round(temp),
+      condition: this.normalizeCondition(condition),
+      humidity: data.humidity || dayData?.avghumidity || 0,
+      windSpeed: Math.round((data.wind_kph || dayData?.maxwind_kph || 0)), // Already in km/h
+      feelsLike: Math.round(feelsLike),
+      description: condition.toLowerCase(),
+      icon: icon.replace('//cdn.weatherapi.com/weather/64x64/', '').replace('.png', ''),
+      precipitation: data.precip_mm || dayData?.totalprecip_mm || 0,
+      visibility: Math.round(data.vis_km || dayData?.avgvis_km || 10),
+      uvIndex: data.uv || dayData?.uv || 0
+    };
+  }
+
+  // Normalize weather conditions to standard values
+  private normalizeCondition(condition: string): string {
+    const normalized = condition.toLowerCase();
+    
+    if (normalized.includes('sun') || normalized.includes('clear')) return 'Clear';
+    if (normalized.includes('cloud') || normalized.includes('overcast')) return 'Clouds';
+    if (normalized.includes('rain') || normalized.includes('shower')) return 'Rain';
+    if (normalized.includes('snow') || normalized.includes('blizzard')) return 'Snow';
+    if (normalized.includes('thunder') || normalized.includes('storm')) return 'Thunderstorm';
+    if (normalized.includes('fog') || normalized.includes('mist')) return 'Fog';
+    if (normalized.includes('wind')) return 'Wind';
+    
+    return condition; // Return original if no match
+  }
+
+  // Map WeatherAPI.com location data
+  private mapLocationData(data: any): LocationData {
+    return {
+      city: data.name || 'Unknown',
+      country: data.country || 'Unknown',
+      lat: data.lat || 0,
+      lon: data.lon || 0,
+      timezone: data.tz_id || 'UTC'
     };
   }
 
@@ -284,7 +311,7 @@ export class WeatherService {
   // Get fallback forecast data
   private getFallbackForecast(): WeatherData[] {
     const forecast = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       forecast.push({
         temperature: 20 + Math.random() * 10,
         condition: 'Clear',
@@ -380,16 +407,15 @@ export class WeatherService {
         return [];
       }
 
-      const response = await axios.get(`${this.baseUrl}/onecall`, {
+      const response = await axios.get(`${this.baseUrl}/current.json`, {
         params: {
-          lat,
-          lon,
-          appid: this.apiKey,
-          exclude: 'minutely,hourly,daily'
+          key: this.apiKey,
+          q: `${lat},${lon}`,
+          alerts: 'yes'
         }
       });
 
-      return response.data.alerts || [];
+      return response.data.alerts?.alert || [];
     } catch (error) {
       console.error('Weather alerts failed:', error);
       return [];

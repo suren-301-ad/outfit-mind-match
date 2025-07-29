@@ -41,7 +41,7 @@ const handleValidationErrors = (req: express.Request, res: express.Response, nex
 /**
  * @route   GET /api/weather/current
  * @desc    Get current weather by coordinates
- * @access  Private
+ * @access  Public
  */
 router.get('/current',
   validateCoordinates,
@@ -61,7 +61,7 @@ router.get('/current',
 /**
  * @route   GET /api/weather/city
  * @desc    Get current weather by city name
- * @access  Private
+ * @access  Public
  */
 router.get('/city',
   validateCity,
@@ -80,7 +80,7 @@ router.get('/city',
 /**
  * @route   GET /api/weather/forecast
  * @desc    Get weather forecast by coordinates
- * @access  Private
+ * @access  Public
  */
 router.get('/forecast',
   validateCoordinates,
