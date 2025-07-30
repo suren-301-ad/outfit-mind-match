@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 export interface StylistMessage {
-  role: 'user' | 'assistant';
+  role: 'user' | 'model';
   content: string;
   timestamp: Date;
 }

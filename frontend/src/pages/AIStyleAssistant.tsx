@@ -560,28 +560,8 @@ const AIStyleAssistant = () => {
                 <CardContent className="flex-1 flex flex-col">
                   {/* Messages */}
                   {/* Debug info - remove in production */}
-                  <div className="text-xs text-muted-foreground mb-2 p-2 bg-muted rounded">
-                    Auth: {isAuthenticated ? '✅' : '❌'} | 
-                    User: {user?.display_name || 'None'} |
-                    API: {api.isAuthenticated() ? '✅' : '❌'}
-                    <Button 
-                      size="sm" 
-                      variant="outline" 
-                      onClick={() => {
-                        console.log('🔍 Debug Info:', {
-                          isAuthenticated,
-                          user,
-                          apiAuth: api.isAuthenticated(),
-                          token: api.getCurrentUserFromToken()
-                        });
-                      }}
-                      className="ml-2"
-                    >
-                      Debug
-                    </Button>
-                  </div>
-                  
-                  <div className="flex-1 overflow-y-auto mb-4 space-y-4 px-1">
+                    
+                  <div className="flex-1 overflow-y-auto mb-4 space-y-4 px-1 max-h-[57vh]">
                     {messages.map((message) => (
                       <div
                         key={message.id}
@@ -596,7 +576,7 @@ const AIStyleAssistant = () => {
                         >
                           <p className="text-xs sm:text-sm">{message.content}</p>
                           <span className="text-xs opacity-70 mt-1 block">
-                            {message.timestamp.toLocaleTimeString()}
+                            {message.timestamp ? new Date(message.timestamp).toLocaleTimeString() : ''}
                           </span>
                         </div>
                       </div>

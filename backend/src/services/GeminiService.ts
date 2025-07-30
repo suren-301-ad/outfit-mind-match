@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 export interface ChatMessage {
-  role: 'user' | 'assistant';
+  role: 'user' | 'model';
   content: string;
   timestamp: Date;
 }
@@ -28,7 +28,7 @@ export class GeminiService {
     } else {
       console.log('✅ Gemini API configured for chat functionality');
       this.genAI = new GoogleGenerativeAI(apiKey);
-      this.model = this.genAI.getGenerativeModel({ model: 'gemini-pro' });
+      this.model = this.genAI.getGenerativeModel({ model: process.env.TEXT_MODEL_NAME || 'gemini-1.5-flash' });
     }
   }
 
@@ -74,7 +74,7 @@ export class GeminiService {
 
       // Add to chat history
       const assistantMessage: ChatMessage = {
-        role: 'assistant',
+        role: 'model',
         content: responseText,
         timestamp: new Date()
       };

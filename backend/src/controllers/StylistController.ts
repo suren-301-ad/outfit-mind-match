@@ -83,7 +83,7 @@ export class StylistController {
 
       // Add AI response to session
       const aiMessage: StylistMessage = {
-        role: 'assistant',
+        role: 'model',
         content: response.message,
         timestamp: new Date()
       };
