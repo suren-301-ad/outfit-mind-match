@@ -556,6 +556,14 @@ CREATE INDEX idx_user_activities_date ON user_activities(created_at);
 -- Notifications
 CREATE INDEX idx_notifications_user_unread ON notifications(user_id, is_read, created_at);
 
+-- AI Stylist indexes
+CREATE INDEX idx_stylist_sessions_user_id ON stylist_sessions(user_id);
+CREATE INDEX idx_stylist_sessions_updated_at ON stylist_sessions(updated_at DESC);
+CREATE INDEX idx_stylist_feedback_user_id ON stylist_feedback(user_id);
+CREATE INDEX idx_stylist_feedback_session_id ON stylist_feedback(session_id);
+CREATE INDEX idx_style_quiz_responses_user_id ON style_quiz_responses(user_id);
+CREATE INDEX idx_style_quiz_responses_quiz_id ON style_quiz_responses(quiz_id);
+
 -- =============================================
 -- TRIGGERS & FUNCTIONS
 -- =============================================
@@ -637,6 +645,40 @@ $$ language 'plpgsql';
 CREATE TRIGGER update_post_comments_count_trigger
     AFTER INSERT OR DELETE ON post_comments
     FOR EACH ROW EXECUTE FUNCTION update_post_comments_count();
+
+-- =============================================
+-- AI STYLIST FEATURES
+-- =============================================
+
+-- AI Stylist chat sessions
+CREATE TABLE stylist_sessions (
+    id VARCHAR(255) PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    messages JSONB DEFAULT '[]'::jsonb, -- Array of message objects
+    context JSONB DEFAULT '{}'::jsonb, -- User context (style, preferences, etc.)
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Stylist feedback and ratings
+CREATE TABLE stylist_feedback (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    session_id VARCHAR(255) REFERENCES stylist_sessions(id) ON DELETE CASCADE,
+    rating INTEGER CHECK (rating >= 1 AND rating <= 5),
+    feedback TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Style quiz responses
+CREATE TABLE style_quiz_responses (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    quiz_id VARCHAR(255) NOT NULL,
+    question_id INTEGER NOT NULL,
+    answer TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
 
 -- =============================================
 -- INITIAL DATA

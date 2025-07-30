@@ -11,6 +11,7 @@ Smart wardrobe application backend built with Node.js, Express, TypeScript, and 
 - **Analytics**: Track wear frequency, wardrobe statistics, and user insights
 - **Weather Integration**: OpenWeatherMap API for location-based outfit suggestions
 - **AI Services**: Automated image processing, background removal, and clothing recognition
+- **Gemini AI Chat**: Real-time fashion advice and styling tips using Google's Gemini AI
 - **Notifications**: In-app and email notifications for reminders and updates
 
 ## Tech Stack
@@ -52,6 +53,24 @@ backend/
 - Node.js (v18 or later)
 - PostgreSQL (v14 or later)
 - npm or yarn package manager
+- Google AI Studio account (for Gemini API)
+
+### Gemini AI Setup
+
+The AI Style Assistant uses Google's Gemini AI for chat functionality. To set up:
+
+1. **Get Gemini API Key**
+   - Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
+   - Create a new API key
+   - Add it to your `.env` file: `GEMINI_API_KEY=your_key_here`
+
+2. **Test Integration**
+   ```bash
+   node test-gemini.js
+   ```
+
+3. **Setup Guide**
+   - See `GEMINI_SETUP.md` for detailed setup instructions
 
 ### Environment Setup
 
@@ -156,6 +175,12 @@ Authorization: Bearer <your_jwt_token>
 - `GET /api/weather/city` - Get weather by city name
 - `POST /api/weather/clothing-recommendations` - Get clothing recommendations
 
+#### AI Chat (Gemini)
+- `POST /api/ai/chat` - Send message to Gemini AI
+- `POST /api/ai/chat/analyze-outfit` - Analyze outfit image
+- `GET /api/ai/chat/history` - Get chat history
+- `DELETE /api/ai/chat/history` - Clear chat history
+
 #### Social Features
 - `GET /api/feed` - Get feed posts
 - `POST /api/feed/posts` - Create new post
@@ -224,6 +249,7 @@ OPENWEATHER_API_KEY=your_api_key_here
 REMOVE_BG_API_KEY=your_remove_bg_api_key
 CUSTOM_VISION_API_KEY=your_azure_api_key
 CUSTOM_VISION_ENDPOINT=https://your-region.api.cognitive.microsoft.com/
+GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
 ## Security Features

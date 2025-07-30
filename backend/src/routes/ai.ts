@@ -3,9 +3,11 @@ import multer from 'multer';
 import { body, validationResult } from 'express-validator';
 import { asyncHandler, ValidationError, formatValidationErrors } from '../middleware/errorHandler';
 import { AIService } from '../services/AIService';
+import { GeminiService } from '../services/GeminiService';
 
 const router = express.Router();
 const aiService = new AIService();
+const geminiService = new GeminiService();
 
 // Configure multer for image uploads
 const upload = multer({ 
@@ -25,6 +27,131 @@ const handleValidationErrors = (req: express.Request, res: express.Response, nex
   }
   next();
 };
+
+// =============================================
+// GEMINI CHAT ROUTES
+// =============================================
+
+/**
+ * @route   POST /api/ai/chat
+ * @desc    Send a message to Gemini AI for fashion advice
+ * @access  Private
+ */
+router.post('/chat',
+  [
+    body('message').isString().notEmpty().withMessage('Message is required'),
+    body('context').optional().isObject().withMessage('Context must be an object'),
+    handleValidationErrors
+  ],
+  asyncHandler(async (req: express.Request, res: express.Response) => {
+    const { message, context } = req.body;
+
+    try {
+      const response = await geminiService.sendMessage(message, context);
+      
+      res.json({
+        success: true,
+        data: response
+      });
+    } catch (error) {
+      console.error('Gemini chat error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Chat service unavailable',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  })
+);
+
+/**
+ * @route   POST /api/ai/chat/analyze-outfit
+ * @desc    Analyze outfit from image and get styling advice
+ * @access  Private
+ */
+router.post('/chat/analyze-outfit',
+  upload.single('image'),
+  [
+    body('message').optional().isString().withMessage('Message must be a string'),
+    handleValidationErrors
+  ],
+  asyncHandler(async (req: express.Request, res: express.Response) => {
+    const { message } = req.body;
+    
+    if (!req.file) {
+      throw new ValidationError('Image file is required');
+    }
+
+    try {
+      const imageBase64 = req.file.buffer.toString('base64');
+      const response = await geminiService.analyzeOutfitFromImage(imageBase64, message);
+      
+      res.json({
+        success: true,
+        data: response
+      });
+    } catch (error) {
+      console.error('Outfit analysis error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Outfit analysis failed',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  })
+);
+
+/**
+ * @route   GET /api/ai/chat/history
+ * @desc    Get chat history
+ * @access  Private
+ */
+router.get('/chat/history',
+  asyncHandler(async (req: express.Request, res: express.Response) => {
+    try {
+      const history = geminiService.getHistory();
+      
+      res.json({
+        success: true,
+        data: {
+          messages: history
+        }
+      });
+    } catch (error) {
+      console.error('Get chat history error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to retrieve chat history',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  })
+);
+
+/**
+ * @route   DELETE /api/ai/chat/history
+ * @desc    Clear chat history
+ * @access  Private
+ */
+router.delete('/chat/history',
+  asyncHandler(async (req: express.Request, res: express.Response) => {
+    try {
+      geminiService.clearHistory();
+      
+      res.json({
+        success: true,
+        message: 'Chat history cleared successfully'
+      });
+    } catch (error) {
+      console.error('Clear chat history error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to clear chat history',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  })
+);
 
 // =============================================
 // AI SERVICE ROUTES

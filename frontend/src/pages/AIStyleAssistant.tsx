@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { api } from '@/lib/api';
 import { 
   Send, 
   Sparkles, 
@@ -63,17 +64,26 @@ interface ColorPalette {
 
 const AIStyleAssistant = () => {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: '1',
-      role: 'assistant',
-      content: "Hello! I'm your AI Style Assistant. I can help you with outfit suggestions, color combinations, styling tips, and fashion advice. What would you like to know about?",
-      timestamp: new Date()
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    if (isAuthenticated) {
+      return [{
+        id: '1',
+        role: 'assistant',
+        content: "Hello! I'm your AI Style Assistant. I can help you with outfit suggestions, color combinations, styling tips, and fashion advice. What would you like to know about?",
+        timestamp: new Date()
+      }];
+    } else {
+      return [{
+        id: '1',
+        role: 'assistant',
+        content: "👋 Welcome to the AI Style Assistant! To get personalized fashion advice and chat with me, please sign in to your account. I can help you with outfit suggestions, styling tips, and much more!",
+        timestamp: new Date()
+      }];
     }
-  ]);
+  });
   const [newMessage, setNewMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
@@ -81,6 +91,25 @@ const AIStyleAssistant = () => {
   const [currentQuizStep, setCurrentQuizStep] = useState(0);
   const [quizCompleted, setQuizCompleted] = useState(false);
   const [styleResult, setStyleResult] = useState<string | null>(null);
+
+  // Debug: Log authentication status
+  useEffect(() => {
+    console.log('Auth status:', { isAuthenticated, user });
+  }, [isAuthenticated, user]);
+
+  // Update welcome message when authentication status changes
+  useEffect(() => {
+    if (messages.length === 1) {
+      setMessages([{
+        id: '1',
+        role: 'assistant',
+        content: isAuthenticated 
+          ? "Hello! I'm your AI Style Assistant. I can help you with outfit suggestions, color combinations, styling tips, and fashion advice. What would you like to know about?"
+          : "👋 Welcome to the AI Style Assistant! To get personalized fashion advice and chat with me, please sign in to your account. I can help you with outfit suggestions, styling tips, and much more!",
+        timestamp: new Date()
+      }]);
+    }
+  }, [isAuthenticated]);
 
   const quickSuggestions = [
     {
@@ -215,17 +244,73 @@ const AIStyleAssistant = () => {
     setNewMessage('');
     setIsTyping(true);
 
-    // Simulate AI response
-    setTimeout(() => {
-      const aiResponse: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: generateAIResponse(newMessage),
-        timestamp: new Date()
+    try {
+      console.log('🔍 Debug: Starting API call...');
+      console.log('🔍 Debug: User authenticated:', api.isAuthenticated());
+      console.log('🔍 Debug: Access token:', api.getCurrentUserFromToken() ? 'Present' : 'Missing');
+      
+      // Get user context for better AI responses
+      const context = {
+        userStyle: 'casual', // You can get this from user profile
+        weather: null // You can get this from weather service
       };
-      setMessages(prev => [...prev, aiResponse]);
+
+      const response = await api.sendGeminiMessage(newMessage, context);
+      console.log('✅ API response received:', response);
+      
+      if (response.success && response.data) {
+        const aiResponse: ChatMessage = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: response.data.content || response.data.message || 'I received your message but had trouble processing it.',
+          timestamp: new Date()
+        };
+        setMessages(prev => [...prev, aiResponse]);
+      } else {
+        throw new Error(response.message || 'Failed to get AI response');
+      }
+    } catch (error: any) {
+      console.error('❌ Gemini API error:', error);
+      console.error('❌ Error details:', {
+        message: error.message,
+        stack: error.stack,
+        response: error.response
+      });
+      
+      // Check if it's an authentication error
+      if (error.message?.includes('Access token is required') || error.message?.includes('401')) {
+        toast({
+          title: "Authentication Required",
+          description: "Please sign in to use the AI chat feature.",
+          variant: "destructive",
+        });
+        
+        const authMsg: ChatMessage = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: "Please sign in to your account to use the AI chat feature. You can sign in using the test account: test@example.com / Test123!",
+          timestamp: new Date()
+        };
+        setMessages(prev => [...prev, authMsg]);
+      } else {
+        // Fallback to local response
+        const aiResponse: ChatMessage = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: generateAIResponse(newMessage),
+          timestamp: new Date()
+        };
+        setMessages(prev => [...prev, aiResponse]);
+        
+        toast({
+          title: "AI Service Unavailable",
+          description: "Using fallback responses. Please try again later.",
+          variant: "destructive",
+        });
+      }
+    } finally {
       setIsTyping(false);
-    }, 1500);
+    }
   };
 
   const generateAIResponse = (userInput: string): string => {
@@ -262,7 +347,7 @@ const AIStyleAssistant = () => {
     setNewMessage(question);
   };
 
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!isAuthenticated) {
       toast({
         title: "Authentication Required",
@@ -272,13 +357,38 @@ const AIStyleAssistant = () => {
       navigate('/signin');
       return;
     }
+    
     const file = event.target.files?.[0];
     if (file) {
+      // Show the uploaded image immediately
       const reader = new FileReader();
       reader.onload = (e) => {
         setUploadedImage(e.target?.result as string);
       };
       reader.readAsDataURL(file);
+
+      // Analyze the outfit with Gemini
+      try {
+        const response = await api.analyzeOutfitWithGemini(file, "Please analyze this outfit and provide styling advice.");
+        
+        if (response.success && response.data) {
+          // Add AI analysis to chat
+          const aiResponse: ChatMessage = {
+            id: (Date.now() + 1).toString(),
+            role: 'assistant',
+            content: response.data.content,
+            timestamp: new Date()
+          };
+          setMessages(prev => [...prev, aiResponse]);
+        }
+      } catch (error) {
+        console.error('Outfit analysis error:', error);
+        toast({
+          title: "Analysis Failed",
+          description: "Could not analyze outfit. Please try again.",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -346,6 +456,59 @@ const AIStyleAssistant = () => {
     setStyleResult(null);
   };
 
+  const clearChat = async () => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Authentication Required",
+        description: "Please sign in to clear chat history.",
+        variant: "destructive",
+      });
+      navigate('/signin');
+      return;
+    }
+
+    try {
+      await api.clearGeminiChatHistory();
+      setMessages([
+        {
+          id: '1',
+          role: 'assistant',
+          content: "Hello! I'm your AI Style Assistant. I can help you with outfit suggestions, color combinations, styling tips, and fashion advice. What would you like to know about?",
+          timestamp: new Date()
+        }
+      ]);
+      toast({
+        title: "Chat Cleared",
+        description: "Chat history has been cleared successfully.",
+      });
+    } catch (error) {
+      console.error('Clear chat error:', error);
+      toast({
+        title: "Error",
+        description: "Failed to clear chat history. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const loadChatHistory = async () => {
+    if (!isAuthenticated) return;
+
+    try {
+      const response = await api.getGeminiChatHistory();
+      if (response.success && response.data?.messages) {
+        setMessages(response.data.messages);
+      }
+    } catch (error) {
+      console.error('Load chat history error:', error);
+    }
+  };
+
+  // Load chat history on component mount
+  useEffect(() => {
+    loadChatHistory();
+  }, [isAuthenticated]);
+
   return (
     <div className="min-h-screen bg-background">
       <div className="md:ml-64 p-4 sm:p-6">
@@ -368,21 +531,56 @@ const AIStyleAssistant = () => {
             <div className="lg:col-span-2">
               <Card className="neomorphic-card h-[500px] sm:h-[600px] flex flex-col">
                 <CardHeader className="pb-4">
-                  <div className="flex items-center gap-2">
-                    <Avatar className="w-8 h-8">
-                      <AvatarFallback className="bg-primary text-primary-foreground">
-                        <Sparkles className="w-4 h-4" />
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <CardTitle className="text-base sm:text-lg">Style Chat</CardTitle>
-                      <CardDescription className="text-xs sm:text-sm">Ask me anything about fashion and style</CardDescription>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Avatar className="w-8 h-8">
+                        <AvatarFallback className="bg-primary text-primary-foreground">
+                          <Sparkles className="w-4 h-4" />
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <CardTitle className="text-base sm:text-lg">Style Chat</CardTitle>
+                        <CardDescription className="text-xs sm:text-sm">Ask me anything about fashion and style</CardDescription>
+                      </div>
                     </div>
+                    {isAuthenticated && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={clearChat}
+                        className="text-xs"
+                      >
+                        <RefreshCw className="w-3 h-3 mr-1" />
+                        Clear Chat
+                      </Button>
+                    )}
                   </div>
                 </CardHeader>
                 
                 <CardContent className="flex-1 flex flex-col">
                   {/* Messages */}
+                  {/* Debug info - remove in production */}
+                  <div className="text-xs text-muted-foreground mb-2 p-2 bg-muted rounded">
+                    Auth: {isAuthenticated ? '✅' : '❌'} | 
+                    User: {user?.display_name || 'None'} |
+                    API: {api.isAuthenticated() ? '✅' : '❌'}
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      onClick={() => {
+                        console.log('🔍 Debug Info:', {
+                          isAuthenticated,
+                          user,
+                          apiAuth: api.isAuthenticated(),
+                          token: api.getCurrentUserFromToken()
+                        });
+                      }}
+                      className="ml-2"
+                    >
+                      Debug
+                    </Button>
+                  </div>
+                  
                   <div className="flex-1 overflow-y-auto mb-4 space-y-4 px-1">
                     {messages.map((message) => (
                       <div
@@ -425,24 +623,35 @@ const AIStyleAssistant = () => {
                       <Textarea
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
-                        placeholder="Ask me about fashion, styling tips, or outfit ideas..."
+                        placeholder={isAuthenticated ? "Ask me about fashion, styling tips, or outfit ideas..." : "Please sign in to chat with AI..."}
                         className="flex-1 min-h-[40px] max-h-[100px] text-sm resize-none"
+                        disabled={!isAuthenticated}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !e.shiftKey) {
+                          if (e.key === 'Enter' && !e.shiftKey && isAuthenticated) {
                             e.preventDefault();
                             handleSendMessage();
                           }
                         }}
                       />
                     </div>
-                    <Button 
-                      onClick={handleSendMessage}
-                      disabled={!newMessage.trim() || isTyping}
-                      className="self-end p-2 sm:p-3"
-                      size="sm"
-                    >
-                      <Send className="w-4 h-4" />
-                    </Button>
+                    {isAuthenticated ? (
+                      <Button 
+                        onClick={handleSendMessage}
+                        disabled={!newMessage.trim() || isTyping}
+                        className="self-end p-2 sm:p-3"
+                        size="sm"
+                      >
+                        <Send className="w-4 h-4" />
+                      </Button>
+                    ) : (
+                      <Button 
+                        onClick={() => navigate('/signin')}
+                        className="self-end p-2 sm:p-3"
+                        size="sm"
+                      >
+                        Sign In
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>

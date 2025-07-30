@@ -35,14 +35,18 @@ export class ImageService {
     const fileExt = path.extname(file.originalname);
     const baseName = `${timestamp}-${Math.round(Math.random() * 1E9)}`;
 
-    const originalPath = path.join(this.uploadDir, `${baseName}${fileExt}`);
+    // const originalPath = path.join(this.uploadDir, `${baseName}${fileExt}`);
+
+    // console.log(file);
 
     try {
       // Save original image
-      await fs.writeFile(originalPath, file.buffer);
+      // await fs.writeFile(originalPath, file.buffer);
+
+      const buffer = await fs.readFile(file.path);
 
       // Create thumbnail
-      const thumbnailBuffer = await this.createThumbnail(file.buffer);
+      const thumbnailBuffer = await this.createThumbnail(buffer);
       const thumbnailPath = path.join(this.uploadDir, 'thumbnails', `${baseName}_thumb.jpg`);
       await fs.writeFile(thumbnailPath, thumbnailBuffer);
 
@@ -50,6 +54,8 @@ export class ImageService {
       let backgroundRemovedUrl: string | null = null;
       try {
         const backgroundRemovalResult = await this.aiService.removeBackground(file.buffer);
+
+        
         
         if (backgroundRemovalResult.success) {
           // Convert base64 data URL to buffer

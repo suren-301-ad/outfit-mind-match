@@ -18,6 +18,7 @@ import analyticsRoutes from './routes/analytics';
 import aiRoutes from './routes/ai';
 import moodboardRoutes from './routes/moodboard';
 import weatherRoutes from './routes/weather';
+import stylistRoutes from './routes/stylist';
 
 // Import middleware
 import { errorHandler } from './middleware/errorHandler';
@@ -93,6 +94,7 @@ app.use('/api/stores', authenticateToken, storesRoutes);
 app.use('/api/analytics', authenticateToken, analyticsRoutes);
 app.use('/api/ai', authenticateToken, aiRoutes);
 app.use('/api/moodboard', authenticateToken, moodboardRoutes);
+app.use('/api/stylist', authenticateToken, stylistRoutes);
 app.use('/api/weather', weatherRoutes); // Weather data should be publicly accessible
 
 // 404 handler

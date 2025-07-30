@@ -453,6 +453,114 @@ class WearableAPI {
   }
 
   // =============================================
+  // GEMINI CHAT METHODS
+  // =============================================
+
+  async sendGeminiMessage(message: string, context?: any): Promise<ApiResponse<any>> {
+    return this.request<ApiResponse<any>>('/api/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ message, context }),
+    });
+  }
+
+  async analyzeOutfitWithGemini(imageFile: File, message?: string): Promise<ApiResponse<any>> {
+    const formData = new FormData();
+    formData.append('image', imageFile);
+    if (message) {
+      formData.append('message', message);
+    }
+
+    return this.requestFormData<ApiResponse<any>>('/api/ai/chat/analyze-outfit', {
+      method: 'POST',
+      body: formData,
+    });
+  }
+
+  async getGeminiChatHistory(): Promise<ApiResponse<any>> {
+    return this.request<ApiResponse<any>>('/api/ai/chat/history');
+  }
+
+  async clearGeminiChatHistory(): Promise<ApiResponse> {
+    return this.request<ApiResponse>('/api/ai/chat/history', {
+      method: 'DELETE',
+    });
+  }
+
+  // =============================================
+  // AI STYLIST METHODS
+  // =============================================
+
+  async sendStylistMessage(message: string, sessionId?: string): Promise<ApiResponse<any>> {
+    return this.request<ApiResponse<any>>('/api/stylist/message', {
+      method: 'POST',
+      body: JSON.stringify({ message, sessionId }),
+    });
+  }
+
+  async getStylistSessions(): Promise<ApiResponse<any[]>> {
+    return this.request<ApiResponse<any[]>>('/api/stylist/sessions');
+  }
+
+  async getStylistSession(sessionId: string): Promise<ApiResponse<any>> {
+    return this.request<ApiResponse<any>>(`/api/stylist/sessions/${sessionId}`);
+  }
+
+  async deleteStylistSession(sessionId: string): Promise<ApiResponse> {
+    return this.request<ApiResponse>(`/api/stylist/sessions/${sessionId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async generateOutfitSuggestions(occasion?: string): Promise<ApiResponse<any>> {
+    return this.request<ApiResponse<any>>('/api/stylist/outfit-suggestions', {
+      method: 'POST',
+      body: JSON.stringify({ occasion }),
+    });
+  }
+
+  async analyzeStylePreferences(sessionId: string): Promise<ApiResponse<any>> {
+    return this.request<ApiResponse<any>>('/api/stylist/analyze-preferences', {
+      method: 'POST',
+      body: JSON.stringify({ sessionId }),
+    });
+  }
+
+  async getStylistStats(): Promise<ApiResponse<any>> {
+    return this.request<ApiResponse<any>>('/api/stylist/stats');
+  }
+
+  async getQuickAdvice(question: string): Promise<ApiResponse<any>> {
+    return this.request<ApiResponse<any>>('/api/stylist/quick-advice', {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    });
+  }
+
+  async startStyleQuiz(): Promise<ApiResponse<any>> {
+    return this.request<ApiResponse<any>>('/api/stylist/style-quiz', {
+      method: 'POST',
+    });
+  }
+
+  async submitQuizAnswer(quizId: string, questionId: number, answer: string): Promise<ApiResponse<any>> {
+    return this.request<ApiResponse<any>>('/api/stylist/quiz-answer', {
+      method: 'POST',
+      body: JSON.stringify({ quizId, questionId, answer }),
+    });
+  }
+
+  async getTrendingTopics(): Promise<ApiResponse<any[]>> {
+    return this.request<ApiResponse<any[]>>('/api/stylist/trending-topics');
+  }
+
+  async submitStylistFeedback(rating: number, feedback?: string, sessionId?: string): Promise<ApiResponse> {
+    return this.request<ApiResponse>('/api/stylist/feedback', {
+      method: 'POST',
+      body: JSON.stringify({ rating, feedback, sessionId }),
+    });
+  }
+
+  // =============================================
   // UTILITY METHODS
   // =============================================
 
