@@ -79,14 +79,78 @@ router.post('/remove-background',
 
     try {
       const result = await aiService.removeBackground(req.file.buffer);
-      res.json({
-        success: true,
-        result
-      });
+      
+      if (result.success) {
+        res.json({
+          success: true,
+          message: 'Background removed successfully',
+          data: {
+            processed_image_url: result.processed_image_url,
+            processing_time: result.processing_time,
+            original_size: req.file.size,
+            processed_format: 'png'
+          }
+        });
+      } else {
+        res.status(400).json({
+          success: false,
+          message: 'Background removal failed',
+          error: 'Processing failed'
+        });
+      }
     } catch (error) {
-      res.json({
+      console.error('Background removal error:', error);
+      res.status(500).json({
         success: false,
         message: 'Background removal failed',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  })
+);
+
+/**
+ * @route   POST /api/ai/process-clothing-image
+ * @desc    Process clothing image with background removal and AI analysis
+ * @access  Private
+ */
+router.post('/process-clothing-image',
+  upload.single('image'),
+  asyncHandler(async (req: express.Request, res: express.Response) => {
+    if (!req.file) {
+      throw new ValidationError('Image file is required');
+    }
+
+    try {
+      // Process background removal
+      const backgroundResult = await aiService.removeBackground(req.file.buffer);
+      
+      // Analyze the image for clothing tags
+      const analysisResult = await aiService.analyzeClothingImage(req.file.buffer.toString('base64'));
+      
+      res.json({
+        success: true,
+        message: 'Image processed successfully',
+        data: {
+          background_removal: {
+            success: backgroundResult.success,
+            processed_image_url: backgroundResult.processed_image_url,
+            processing_time: backgroundResult.processing_time
+          },
+          analysis: {
+            tags: analysisResult.tags,
+            confidence: analysisResult.confidence,
+            processing_time: analysisResult.processing_time
+          },
+          original_size: req.file.size,
+          processed_format: 'png'
+        }
+      });
+    } catch (error) {
+      console.error('Image processing error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Image processing failed',
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }

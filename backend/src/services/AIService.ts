@@ -24,57 +24,84 @@ export interface BackgroundRemovalResult {
 }
 
 export class AIService {
-  private removeApiKey: string;
-  private customVisionKey?: string;
-  private customVisionEndpoint?: string;
+  private customApiEndpoint: string;
 
   constructor() {
-    this.removeApiKey = process.env.REMOVE_BG_API_KEY || '';
-    this.customVisionKey = process.env.CUSTOM_VISION_API_KEY;
-    this.customVisionEndpoint = process.env.CUSTOM_VISION_ENDPOINT;
+    this.customApiEndpoint = process.env.CUSTOM_BG_REMOVAL_API || 'https://bg-removal-api-0rnn.onrender.com';
   }
 
-  // Remove background from clothing images
+  // Remove background from clothing images using your custom API
   async removeBackground(imageBuffer: Buffer): Promise<BackgroundRemovalResult> {
     const startTime = Date.now();
 
     try {
-      if (!this.removeApiKey) {
-        // Fallback: simple edge detection for MVP
-        const processedBuffer = await this.simpleBackgroundRemoval(imageBuffer);
-        return {
-          processed_image_url: `data:image/png;base64,${processedBuffer.toString('base64')}`,
-          success: true,
-          processing_time: Date.now() - startTime
-        };
+      console.log('Starting background removal with custom API...');
+      console.log('API Endpoint:', this.customApiEndpoint);
+
+      // Try the custom API first, but with a shorter timeout
+      try {
+        const FormData = require('form-data');
+        const formData = new FormData();
+        formData.append('file', imageBuffer, {
+          filename: 'clothing.jpg',
+          contentType: 'image/jpeg'
+        });
+
+        console.log('Calling custom background removal API...');
+        const response = await axios.post(
+          `${this.customApiEndpoint}/remove-background`,
+          formData,
+          {
+            headers: {
+              ...formData.getHeaders()
+            },
+            timeout: 10000 // Shorter timeout
+          }
+        );
+
+        console.log('API Response Status:', response.status);
+        console.log('API Response Data:', response.data);
+
+        // Handle your custom API response format
+        if (response.data && response.data.success) {
+          console.log('Background removal successful');
+          return {
+            processed_image_url: response.data.processed_image_url || `data:image/png;base64,${response.data.image}`,
+            success: true,
+            processing_time: Date.now() - startTime
+          };
+        }
+
+        // If the API doesn't return success flag, try to extract image data
+        if (response.data && response.data.image) {
+          console.log('Background removal successful (no success flag)');
+          return {
+            processed_image_url: `data:image/png;base64,${response.data.image}`,
+            success: true,
+            processing_time: Date.now() - startTime
+          };
+        }
+      } catch (apiError) {
+        console.log('Custom API failed, using fallback processing:', apiError instanceof Error ? apiError.message : 'Unknown error');
       }
 
-      const response = await axios.post(
-        'https://api.remove.bg/v1.0/removebg',
-        {
-          image_file_b64: imageBuffer.toString('base64'),
-          size: 'auto',
-          type: 'product',
-          format: 'png'
-        },
-        {
-          headers: {
-            'X-Api-Key': this.removeApiKey,
-            'Content-Type': 'application/json'
-          },
-          responseType: 'arraybuffer'
-        }
-      );
-
+      // Always fallback to simple processing
+      console.log('Using fallback background removal...');
+      const processedBuffer = await this.simpleBackgroundRemoval(imageBuffer);
       return {
-        processed_image_url: `data:image/png;base64,${Buffer.from(response.data).toString('base64')}`,
+        processed_image_url: `data:image/png;base64,${processedBuffer.toString('base64')}`,
         success: true,
         processing_time: Date.now() - startTime
       };
+
     } catch (error) {
-      console.error('Background removal failed:', error);
+      console.error('All background removal methods failed:', error);
+      console.error('Error details:', {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined
+      });
       
-      // Fallback to original image
+      // Final fallback - return original image
       return {
         processed_image_url: `data:image/jpeg;base64,${imageBuffer.toString('base64')}`,
         success: false,
@@ -83,52 +110,17 @@ export class AIService {
     }
   }
 
-  // Analyze clothing image for categorization and tagging
+  // Analyze clothing image for categorization and tagging (using rule-based for now)
   async analyzeClothingImage(imageUrl: string): Promise<AIAnalysisResult> {
     const startTime = Date.now();
 
     try {
-      if (this.customVisionKey && this.customVisionEndpoint) {
-        return await this.customVisionAnalysis(imageUrl, startTime);
-      } else {
-        return await this.ruleBasedAnalysis(imageUrl, startTime);
-      }
+      // For now, use rule-based analysis since your API is focused on background removal
+      return await this.ruleBasedAnalysis(imageUrl, startTime);
     } catch (error) {
       console.error('AI analysis failed:', error);
       return this.getFallbackAnalysis(startTime);
     }
-  }
-
-  // Custom Vision API analysis (if configured)
-  private async customVisionAnalysis(imageUrl: string, startTime: number): Promise<AIAnalysisResult> {
-    const response = await axios.post(
-      `${this.customVisionEndpoint}/customvision/v3.0/Prediction/{projectId}/classify/iterations/{iterationId}/image`,
-      { url: imageUrl },
-      {
-        headers: {
-          'Prediction-Key': this.customVisionKey!,
-          'Content-Type': 'application/json'
-        }
-      }
-    );
-
-    const predictions = response.data.predictions;
-    const topPrediction = predictions[0];
-
-    return {
-      tags: {
-        category: this.mapCategoryFromPrediction(topPrediction.tagName),
-        colors: this.extractColorsFromImage(imageUrl),
-        patterns: ['solid'], // Simplified for MVP
-        materials: ['unknown'],
-        style_tags: [this.mapStyleFromPrediction(topPrediction.tagName)],
-        season_suitability: ['spring', 'summer', 'fall', 'winter'],
-        formality_level: this.mapFormalityFromPrediction(topPrediction.tagName),
-        care_suggestions: this.getDefaultCareInstructions()
-      },
-      confidence: topPrediction.probability,
-      processing_time: Date.now() - startTime
-    };
   }
 
   // Rule-based analysis for MVP (when no AI service configured)
@@ -146,7 +138,7 @@ export class AIService {
     };
   }
 
-     // Extract dominant colors from image
+  // Extract dominant colors from image
   private extractColorsFromImage(imageUrl: string): string[] {
     try {
       // For MVP, return common fashion colors
@@ -194,69 +186,81 @@ export class AIService {
     };
   }
 
-  // Simple background removal using edge detection (fallback)
+  // Enhanced background removal using image processing techniques
   private async simpleBackgroundRemoval(imageBuffer: Buffer): Promise<Buffer> {
     try {
-      // Basic image processing - just resize and optimize for MVP
-      return await sharp(imageBuffer)
+      // Get image metadata
+      const metadata = await sharp(imageBuffer).metadata();
+      
+      // Resize image for processing
+      const resizedBuffer = await sharp(imageBuffer)
         .resize(800, 800, { 
+          fit: 'inside',
+          withoutEnlargement: true
+        })
+        .toBuffer();
+
+      // Apply background removal using color-based masking
+      // This creates a simple mask based on color differences
+      const result = await this.createColorBasedMask(resizedBuffer);
+
+      return result;
+    } catch (error) {
+      console.error('Simple background removal failed:', error);
+      // Return original buffer if processing fails
+      return imageBuffer;
+    }
+  }
+
+  // Create a color-based mask for background removal
+  private async createColorBasedMask(imageBuffer: Buffer): Promise<Buffer> {
+    try {
+      // Convert to grayscale for edge detection
+      const grayscale = await sharp(imageBuffer)
+        .grayscale()
+        .toBuffer();
+
+      // Apply edge detection
+      const edges = await sharp(grayscale)
+        .convolve({
+          width: 3,
+          height: 3,
+          kernel: [
+            -1, -1, -1,
+            -1,  8, -1,
+            -1, -1, -1
+          ]
+        })
+        .toBuffer();
+
+      // Create a mask based on the edges
+      const mask = await sharp(edges)
+        .threshold(50) // Convert to binary mask
+        .png()
+        .toBuffer();
+
+      // Apply the mask to the original image
+      const result = await sharp(imageBuffer)
+        .composite([{
+          input: mask,
+          blend: 'dest-in'
+        }])
+        .png()
+        .toBuffer();
+
+      return result;
+    } catch (error) {
+      console.error('Color-based masking failed:', error);
+      // Fallback to simple processing
+      return await sharp(imageBuffer)
+        .resize(800, 800, {
           fit: 'inside',
           withoutEnlargement: true,
           background: { r: 255, g: 255, b: 255, alpha: 0 }
         })
         .png()
         .toBuffer();
-    } catch (error) {
-      // Return original buffer if processing fails
-      return imageBuffer;
     }
-  }
-
-  // Helper methods for mapping predictions
-  private mapCategoryFromPrediction(tagName: string): string {
-    const categoryMap: { [key: string]: string } = {
-      'shirt': 'tops',
-      'blouse': 'tops',
-      't-shirt': 'tops',
-      'pants': 'bottoms',
-      'jeans': 'bottoms',
-      'skirt': 'bottoms',
-      'dress': 'dresses',
-      'jacket': 'outerwear',
-      'coat': 'outerwear',
-      'shoes': 'shoes',
-      'sneakers': 'shoes',
-      'boots': 'shoes',
-      'accessory': 'accessories'
-    };
-
-    return categoryMap[tagName.toLowerCase()] || 'tops';
-  }
-
-  private mapStyleFromPrediction(tagName: string): string {
-    const styleMap: { [key: string]: string } = {
-      'casual': 'casual',
-      'formal': 'formal',
-      'business': 'business_casual',
-      'sport': 'athletic',
-      'vintage': 'vintage',
-      'modern': 'minimalist'
-    };
-
-    return styleMap[tagName.toLowerCase()] || 'casual';
-  }
-
-  private mapFormalityFromPrediction(tagName: string): 'casual' | 'business_casual' | 'formal' | 'athletic' {
-    if (tagName.toLowerCase().includes('formal') || tagName.toLowerCase().includes('suit')) {
-      return 'formal';
-    }
-    if (tagName.toLowerCase().includes('business')) {
-      return 'business_casual';
-    }
-    if (tagName.toLowerCase().includes('sport') || tagName.toLowerCase().includes('athletic')) {
-      return 'athletic';
-    }
-    return 'casual';
   }
 
   private getDefaultCareInstructions(): string[] {
@@ -325,7 +329,7 @@ export class AIService {
     const shoes = weatherAppropriate.filter(item => item.category === 'shoes');
     const outerwear = weatherAppropriate.filter(item => item.category === 'outerwear');
 
-         // Generate up to 3 outfit suggestions
+    // Generate up to 3 outfit suggestions
     for (let i = 0; i < Math.min(3, tops.length); i++) {
       const outfit = {
         items: [] as any[],

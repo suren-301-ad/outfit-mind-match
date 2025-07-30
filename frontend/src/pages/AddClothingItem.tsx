@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { Camera as CapacitorCamera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { api } from '@/lib/api';
 
 const AddClothingItem = () => {
   const navigate = useNavigate();
@@ -132,24 +133,75 @@ const AddClothingItem = () => {
       return;
     }
 
+    if (!formData.color) {
+      toast({
+        title: 'Missing color',
+        description: 'Please select a primary color for your clothing item.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Ensure we have either a style or tags
+    const hasStyle = formData.style && formData.style.trim() !== '';
+    const hasTags = formData.tags.length > 0;
+    
+    if (!hasStyle && !hasTags) {
+      toast({
+        title: 'Missing style information',
+        description: 'Please select a style or add at least one tag.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsLoading(true);
     
     try {
-      // Here you would typically upload to your backend/database
-      // For now, we'll just simulate saving
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Convert data URL to File object
+      const response = await fetch(selectedImage);
+      const blob = await response.blob();
+      const imageFile = new File([blob], `clothing-${Date.now()}.jpg`, { type: 'image/jpeg' });
+
+      // Prepare item data for API
+      const itemData = {
+        name: formData.name,
+        category: formData.category.toLowerCase(),
+        subcategory: formData.category,
+        brand: formData.brand,
+        size: formData.size,
+        primary_color: formData.color,
+        secondary_colors: [],
+        pattern: 'solid',
+        material: '',
+        style_tags: hasTags ? formData.tags : (hasStyle ? [formData.style] : ['casual']),
+        season: ['spring', 'summer', 'fall', 'winter'],
+        weather_conditions: ['sunny', 'cloudy', 'rainy'],
+        care_instructions: formData.notes,
+        washing_temperature: undefined,
+        dry_clean_only: false,
+        purchase_date: formData.purchaseDate || undefined,
+        price: formData.price ? parseFloat(formData.price) : undefined
+      };
+
+      // Call the API
+      const result = await api.addClothingItem(itemData, imageFile);
       
-      toast({
-        title: 'Item added successfully',
-        description: 'Your clothing item has been added to your wardrobe.',
-      });
-      
-      navigate('/wardrobe');
+      if (result.success) {
+        toast({
+          title: 'Item added successfully! 🎉',
+          description: 'Your clothing item has been saved to your wardrobe.',
+        });
+        
+        navigate('/wardrobe');
+      } else {
+        throw new Error(result.error || 'Failed to save item');
+      }
     } catch (error) {
       console.error('Error saving item:', error);
       toast({
         title: 'Save failed',
-        description: 'Unable to save the item. Please try again.',
+        description: error instanceof Error ? error.message : 'Unable to save the item. Please try again.',
         variant: 'destructive',
       });
     } finally {

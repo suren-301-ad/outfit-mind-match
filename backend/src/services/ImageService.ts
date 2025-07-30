@@ -6,7 +6,7 @@ import { AIService } from './AIService';
 export interface ProcessedImageResult {
   imageUrl: string;
   thumbnailUrl: string;
-  backgroundRemovedUrl: string;
+  backgroundRemovedUrl: string | null;
 }
 
 export class ImageService {
@@ -29,40 +29,47 @@ export class ImageService {
     }
   }
 
-  // Process clothing image: resize, create thumbnail, remove background
+  // Process clothing image with background removal
   async processClothingImage(file: any): Promise<ProcessedImageResult> {
     const timestamp = Date.now();
     const fileExt = path.extname(file.originalname);
     const baseName = `${timestamp}-${Math.round(Math.random() * 1E9)}`;
 
     const originalPath = path.join(this.uploadDir, `${baseName}${fileExt}`);
-    const thumbnailPath = path.join(this.uploadDir, 'thumbnails', `${baseName}_thumb.jpg`);
-    const processedPath = path.join(this.uploadDir, 'processed', `${baseName}_processed.png`);
 
     try {
-      // Save and optimize original image
-      const originalBuffer = await this.optimizeImage(file.buffer);
-      await fs.writeFile(originalPath, originalBuffer);
+      // Save original image
+      await fs.writeFile(originalPath, file.buffer);
 
       // Create thumbnail
       const thumbnailBuffer = await this.createThumbnail(file.buffer);
+      const thumbnailPath = path.join(this.uploadDir, 'thumbnails', `${baseName}_thumb.jpg`);
       await fs.writeFile(thumbnailPath, thumbnailBuffer);
 
-      // Remove background
-      const bgRemovalResult = await this.aiService.removeBackground(file.buffer);
-      if (bgRemovalResult.success && bgRemovalResult.processed_image_url) {
-        // Save processed image
-        const processedBuffer = Buffer.from(
-          bgRemovalResult.processed_image_url.replace(/^data:image\/\w+;base64,/, ''),
-          'base64'
-        );
-        await fs.writeFile(processedPath, processedBuffer);
+      // Process background removal
+      let backgroundRemovedUrl: string | null = null;
+      try {
+        const backgroundRemovalResult = await this.aiService.removeBackground(file.buffer);
+        
+        if (backgroundRemovalResult.success) {
+          // Convert base64 data URL to buffer
+          const base64Data = backgroundRemovalResult.processed_image_url.split(',')[1];
+          const processedBuffer = Buffer.from(base64Data, 'base64');
+          
+          // Save background removed image
+          const processedPath = path.join(this.uploadDir, 'processed', `${baseName}_bg_removed.png`);
+          await fs.writeFile(processedPath, processedBuffer);
+          
+          backgroundRemovedUrl = `${this.baseUrl}/uploads/clothing/processed/${baseName}_bg_removed.png`;
+        }
+      } catch (bgError) {
+        console.error('Background removal failed, continuing without it:', bgError);
       }
 
       return {
         imageUrl: `${this.baseUrl}/uploads/clothing/${baseName}${fileExt}`,
         thumbnailUrl: `${this.baseUrl}/uploads/clothing/thumbnails/${baseName}_thumb.jpg`,
-        backgroundRemovedUrl: `${this.baseUrl}/uploads/clothing/processed/${baseName}_processed.png`
+        backgroundRemovedUrl
       };
     } catch (error) {
       console.error('Image processing failed:', error);

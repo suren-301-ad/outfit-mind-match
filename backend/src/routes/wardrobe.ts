@@ -79,8 +79,14 @@ const validateClothingItem = [
     .isLength({ max: 100 })
     .withMessage('Material must be less than 100 characters'),
   body('style_tags')
-    .isArray({ min: 1 })
-    .withMessage('Style tags are required and must be an array'),
+    .isArray()
+    .custom((value) => {
+      if (!Array.isArray(value) || value.length === 0) {
+        throw new Error('Style tags are required and must be a non-empty array');
+      }
+      return true;
+    })
+    .withMessage('Style tags are required and must be a non-empty array'),
   body('season')
     .optional()
     .isArray()
@@ -162,6 +168,24 @@ const validateSearch = [
     .isIn(['asc', 'desc'])
     .withMessage('Sort order must be asc or desc')
 ];
+
+// Parse JSON strings back to arrays for FormData
+const parseFormDataArrays = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const arrayFields = ['style_tags', 'secondary_colors', 'season', 'weather_conditions'];
+  
+  arrayFields.forEach(field => {
+    if (req.body[field] && typeof req.body[field] === 'string') {
+      try {
+        req.body[field] = JSON.parse(req.body[field]);
+      } catch (error) {
+        // If parsing fails, keep as string - validation will handle it
+        console.warn(`Failed to parse ${field} as JSON:`, req.body[field]);
+      }
+    }
+  });
+  
+  next();
+};
 
 // Validation error handler
 const handleValidationErrors = (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -265,6 +289,7 @@ router.get('/:id',
 router.post('/',
   userRateLimit(10, 15 * 60 * 1000), // 10 uploads per 15 minutes
   upload.single('image'),
+  parseFormDataArrays,
   validateClothingItem,
   handleValidationErrors,
   asyncHandler(async (req: express.Request, res: express.Response) => {
@@ -280,6 +305,7 @@ router.post('/',
  */
 router.put('/:id',
   upload.single('image'),
+  parseFormDataArrays,
   validateClothingItem,
   handleValidationErrors,
   asyncHandler(async (req: express.Request, res: express.Response) => {

@@ -149,42 +149,146 @@ export class WardrobeController {
     throwIf(!imageFile, 'Image file is required', 400, 'IMAGE_REQUIRED');
 
     return withTransaction(async (client) => {
-      // Process image
-      const { imageUrl, thumbnailUrl, backgroundRemovedUrl } = await this.imageService.processClothingImage(imageFile);
+      try {
+        console.log('Starting image processing...');
+        
+        // Process image with background removal
+        let imageUrl: string;
+        let thumbnailUrl: string;
+        let backgroundRemovedUrl: string | null = null;
+        
+        try {
+          const processedImage = await this.imageService.processClothingImage(imageFile);
+          imageUrl = processedImage.imageUrl;
+          thumbnailUrl = processedImage.thumbnailUrl;
+          backgroundRemovedUrl = processedImage.backgroundRemovedUrl;
+          console.log('Image processing completed:', { imageUrl, thumbnailUrl, backgroundRemovedUrl });
+        } catch (imageError) {
+          console.error('Image processing failed:', imageError);
+          throw new Error('Failed to process image: ' + (imageError instanceof Error ? imageError.message : 'Unknown error'));
+        }
 
-      // AI analysis
-      const aiAnalysis = await this.aiService.analyzeClothingImage(imageUrl);
+        // Perform AI analysis for automatic tagging
+        let aiAnalysis: { tags: any; confidence: number } = { tags: {}, confidence: 0 };
+        try {
+          const analysisResult = await this.aiService.analyzeClothingImage(imageUrl);
+          aiAnalysis = {
+            tags: analysisResult.tags,
+            confidence: analysisResult.confidence
+          };
+          console.log('AI analysis completed:', aiAnalysis);
+        } catch (aiError) {
+          console.error('AI analysis failed, using fallback:', aiError);
+          // Use fallback analysis
+          aiAnalysis = {
+            tags: {
+              category: itemData.category || 'tops',
+              colors: [itemData.primary_color],
+              style_tags: itemData.style_tags || ['casual']
+            },
+            confidence: 0.5
+          };
+        }
 
-      // Create clothing item
-      const result = await client.query(
-        `INSERT INTO clothing_items (
-          user_id, name, category, subcategory, brand, size, primary_color,
-          secondary_colors, pattern, material, style_tags, season,
-          weather_conditions, care_instructions, washing_temperature,
-          dry_clean_only, purchase_date, price, image_url, thumbnail_url,
-          background_removed_url, ai_tags, ai_confidence
-        ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-          $16, $17, $18, $19, $20, $21, $22, $23
-        ) RETURNING *`,
-        [
-          userId, itemData.name, itemData.category, itemData.subcategory,
-          itemData.brand, itemData.size, itemData.primary_color,
-          itemData.secondary_colors || [], itemData.pattern, itemData.material,
-          itemData.style_tags, itemData.season || ['spring', 'summer', 'fall', 'winter'],
-          itemData.weather_conditions || ['sunny', 'cloudy', 'rainy'],
-          itemData.care_instructions, itemData.washing_temperature,
-          itemData.dry_clean_only || false, itemData.purchase_date,
-          itemData.price, imageUrl, thumbnailUrl, backgroundRemovedUrl,
-          aiAnalysis.tags, aiAnalysis.confidence
-        ]
-      );
+        // Insert clothing item into database
+        const insertQuery = `
+          INSERT INTO clothing_items (
+            user_id, name, category, subcategory, brand, size,
+            primary_color, secondary_colors, pattern, material,
+            style_tags, season, weather_conditions, care_instructions,
+            washing_temperature, dry_clean_only, purchase_date, price,
+            image_url, thumbnail_url, background_removed_url,
+            ai_tags, ai_confidence, wear_count, is_favorite, is_archived, condition
+          ) VALUES (
+            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27
+          ) RETURNING *
+        `;
 
-      return {
-        success: true,
-        message: 'Clothing item added successfully',
-        item: result.rows[0]
-      };
+        const insertParams = [
+          userId,
+          itemData.name,
+          itemData.category,
+          itemData.subcategory || null,
+          itemData.brand || null,
+          itemData.size || null,
+          itemData.primary_color,
+          itemData.secondary_colors || null,
+          itemData.pattern || null,
+          itemData.material || null,
+          itemData.style_tags,
+          itemData.season || null,
+          itemData.weather_conditions || null,
+          itemData.care_instructions || null,
+          itemData.washing_temperature || null,
+          itemData.dry_clean_only || false,
+          itemData.purchase_date || null,
+          itemData.price || null,
+          imageUrl,
+          thumbnailUrl || null,
+          backgroundRemovedUrl || null,
+          JSON.stringify(aiAnalysis.tags),
+          aiAnalysis.confidence,
+          0, // wear_count
+          false, // is_favorite
+          false, // is_archived
+          'good' // condition
+        ];
+
+        const result = await client.query(insertQuery, insertParams);
+        const savedItem = result.rows[0];
+
+        // Convert database result to ClothingItem interface
+        const clothingItem: ClothingItem = {
+          id: savedItem.id,
+          user_id: savedItem.user_id,
+          name: savedItem.name,
+          category: savedItem.category,
+          subcategory: savedItem.subcategory,
+          brand: savedItem.brand,
+          size: savedItem.size,
+          primary_color: savedItem.primary_color,
+          secondary_colors: savedItem.secondary_colors,
+          pattern: savedItem.pattern,
+          material: savedItem.material,
+          style_tags: savedItem.style_tags,
+          season: savedItem.season,
+          weather_conditions: savedItem.weather_conditions,
+          care_instructions: savedItem.care_instructions,
+          washing_temperature: savedItem.washing_temperature,
+          dry_clean_only: savedItem.dry_clean_only,
+          purchase_date: savedItem.purchase_date,
+          price: savedItem.price,
+          wear_count: savedItem.wear_count,
+          last_worn: savedItem.last_worn,
+          image_url: savedItem.image_url,
+          thumbnail_url: savedItem.thumbnail_url,
+          background_removed_url: savedItem.background_removed_url,
+          ai_tags: savedItem.ai_tags,
+          ai_confidence: savedItem.ai_confidence,
+          is_favorite: savedItem.is_favorite,
+          is_archived: savedItem.is_archived,
+          condition: savedItem.condition,
+          created_at: savedItem.created_at,
+          updated_at: savedItem.updated_at
+        };
+
+        console.log('Clothing item successfully saved to database:', clothingItem.id);
+
+        return {
+          success: true,
+          message: 'Clothing item added successfully with background removal and AI analysis',
+          item: clothingItem
+        };
+      } catch (error) {
+        console.error('Error adding clothing item:', error);
+        console.error('Error details:', {
+          message: error instanceof Error ? error.message : 'Unknown error',
+          stack: error instanceof Error ? error.stack : undefined,
+          userId,
+          itemData: JSON.stringify(itemData, null, 2)
+        });
+        throw new Error(`Failed to add clothing item: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     });
   }
 

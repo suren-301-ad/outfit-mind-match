@@ -105,7 +105,7 @@ const handleSpecificErrors = (error: any): AppError => {
         return new DatabaseError('Database query timeout');
       default:
         return new DatabaseError(
-          `Database error: ${error.message}`,
+          `Database error: ${error instanceof Error ? error.message : 'Unknown database error'}`,
           { code: error.code }
         );
     }
@@ -132,12 +132,12 @@ const handleSpecificErrors = (error: any): AppError => {
 
   // Validation errors from express-validator
   if (error.name === 'ValidationError') {
-    return new ValidationError(error.message, error.details);
+    return new ValidationError(error instanceof Error ? error.message : 'Validation error', error.details);
   }
 
   // Default to generic app error
   return new AppError(
-    error.message || 'Internal server error',
+    error instanceof Error ? error.message : 'Internal server error',
     error.statusCode || 500,
     error.code || 'INTERNAL_ERROR'
   );
@@ -152,8 +152,8 @@ export const errorHandler = (
 ): void => {
   // Log error details
   console.error('Error occurred:', {
-    message: error.message,
-    stack: error.stack,
+    message: error instanceof Error ? error.message : 'Unknown error',
+    stack: error instanceof Error ? error.stack : undefined,
     url: req.url,
     method: req.method,
     ip: req.ip,
