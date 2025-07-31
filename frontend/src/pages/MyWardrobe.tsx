@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Search, Filter, Grid3X3, List, X, ChevronDown } from 'lucide-react';
+import { Plus, Search, Filter, Grid3X3, List, X, ChevronDown, Trash2, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -9,8 +9,25 @@ import {
   PopoverContent, 
   PopoverTrigger 
 } from '@/components/ui/popover';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { api, ClothingItem } from '@/lib/api';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useToast } from '@/hooks/use-toast';
 
 const MyWardrobe = () => {
   const [activeFilters, setActiveFilters] = useState<{
@@ -28,6 +45,10 @@ const MyWardrobe = () => {
   const [clothingItems, setClothingItems] = useState<ClothingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deletingItem, setDeletingItem] = useState<string | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<ClothingItem | null>(null);
+  const { toast } = useToast();
 
   // Fetch clothing items from API
   useEffect(() => {
@@ -99,6 +120,45 @@ const MyWardrobe = () => {
       colors: [],
       styles: []
     });
+  };
+
+  // Handle delete item
+  const handleDeleteItem = async (item: ClothingItem) => {
+    setItemToDelete(item);
+    setDeleteDialogOpen(true);
+  };
+
+  // Confirm delete
+  const confirmDelete = async () => {
+    if (!itemToDelete) return;
+
+    try {
+      setDeletingItem(itemToDelete.id);
+      const response = await api.deleteClothingItem(itemToDelete.id);
+      
+      if (response.success) {
+        // Remove item from state
+        setClothingItems(prev => prev.filter(item => item.id !== itemToDelete.id));
+        
+        toast({
+          title: "Item deleted",
+          description: `${itemToDelete.name} has been removed from your wardrobe.`,
+        });
+      } else {
+        throw new Error(response.message || 'Failed to delete item');
+      }
+    } catch (error) {
+      console.error('Error deleting item:', error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : 'Failed to delete item',
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingItem(null);
+      setItemToDelete(null);
+      setDeleteDialogOpen(false);
+    }
   };
 
   // Check if any filters are active
@@ -354,9 +414,39 @@ const MyWardrobe = () => {
               : 'space-y-4'}`}>
               {filteredItems.map((item) => (
                 viewMode === 'grid' ? (
-                  <div key={item.id} className="neomorphic-card p-4 hover:shadow-lg transition-shadow duration-200">
+                  <div key={item.id} className="neomorphic-card p-4 hover:shadow-lg transition-shadow duration-200 relative group">
+                    {/* Delete button - appears on hover */}
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 bg-background/80 backdrop-blur-sm hover:bg-destructive/10"
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onClick={() => handleDeleteItem(item)}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+
                     <div className="aspect-square bg-muted rounded-lg mb-4 flex items-center justify-center overflow-hidden">
-                      {item.image_url ? (
+                      {item.background_removed_url ? (
+                        <img 
+                          src={item.background_removed_url} 
+                          alt={item.name}
+                          className="w-full h-full object-cover rounded-lg"
+                        />
+                      ) : item.image_url ? (
                         <img 
                           src={item.image_url} 
                           alt={item.name}
@@ -382,10 +472,40 @@ const MyWardrobe = () => {
                     <p className="text-xs text-muted-foreground">Worn {item.wear_count} times</p>
                   </div>
                 ) : (
-                  <div key={item.id} className="neomorphic-card p-4 hover:shadow-lg transition-shadow duration-200">
+                  <div key={item.id} className="neomorphic-card p-4 hover:shadow-lg transition-shadow duration-200 relative group">
+                    {/* Delete button - appears on hover */}
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 bg-background/80 backdrop-blur-sm hover:bg-destructive/10"
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onClick={() => handleDeleteItem(item)}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+
                     <div className="flex items-center gap-4">
                       <div className="h-16 w-16 bg-muted rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
-                        {item.image_url ? (
+                        {item.background_removed_url ? (
+                          <img 
+                            src={item.background_removed_url} 
+                            alt={item.name}
+                            className="w-full h-full object-cover rounded-lg"
+                          />
+                        ) : item.image_url ? (
                           <img 
                             src={item.image_url} 
                             alt={item.name}
@@ -435,6 +555,28 @@ const MyWardrobe = () => {
               </Button>
             </div>
           )}
+
+          {/* Delete Confirmation Dialog */}
+          <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete Clothing Item</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to delete "{itemToDelete?.name}"? This action cannot be undone and will permanently remove the item from your wardrobe.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={confirmDelete}
+                  disabled={deletingItem !== null}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  {deletingItem ? 'Deleting...' : 'Delete'}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
     </div>

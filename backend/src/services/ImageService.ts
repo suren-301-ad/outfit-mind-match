@@ -35,46 +35,48 @@ export class ImageService {
     const fileExt = path.extname(file.originalname);
     const baseName = `${timestamp}-${Math.round(Math.random() * 1E9)}`;
 
-    // const originalPath = path.join(this.uploadDir, `${baseName}${fileExt}`);
-
-    // console.log(file);
+    console.log('Starting image processing for:', file.originalname);
+    console.log('File size:', file.size, 'bytes');
 
     try {
-      // Save original image
-      // await fs.writeFile(originalPath, file.buffer);
-
       const buffer = await fs.readFile(file.path);
+      console.log('File read successfully, buffer size:', buffer.length, 'bytes');
 
-      // Create thumbnail
-      const thumbnailBuffer = await this.createThumbnail(buffer);
-      const thumbnailPath = path.join(this.uploadDir, 'thumbnails', `${baseName}_thumb.jpg`);
-      await fs.writeFile(thumbnailPath, thumbnailBuffer);
-
-      // Process background removal
+      // Process background removal first
       let backgroundRemovedUrl: string | null = null;
+      let processedBuffer: Buffer | null = null;
+      
       try {
-        const backgroundRemovalResult = await this.aiService.removeBackground(file.buffer);
-
-        
+        // Use the buffer we already read from the file
+        const backgroundRemovalResult = await this.aiService.removeBackground(buffer);
         
         if (backgroundRemovalResult.success) {
           // Convert base64 data URL to buffer
           const base64Data = backgroundRemovalResult.processed_image_url.split(',')[1];
-          const processedBuffer = Buffer.from(base64Data, 'base64');
+          processedBuffer = Buffer.from(base64Data, 'base64');
           
           // Save background removed image
           const processedPath = path.join(this.uploadDir, 'processed', `${baseName}_bg_removed.png`);
           await fs.writeFile(processedPath, processedBuffer);
           
           backgroundRemovedUrl = `${this.baseUrl}/uploads/clothing/processed/${baseName}_bg_removed.png`;
+          console.log('Background removal successful, saved to:', processedPath);
         }
       } catch (bgError) {
         console.error('Background removal failed, continuing without it:', bgError);
       }
 
+      // Create thumbnail from processed image if available, otherwise from original
+      const thumbnailSourceBuffer = processedBuffer || buffer;
+      console.log('Creating thumbnail from', processedBuffer ? 'processed image' : 'original image');
+      const thumbnailBuffer = await this.createThumbnail(thumbnailSourceBuffer);
+      const thumbnailPath = path.join(this.uploadDir, 'thumbnails', `${baseName}_thumb.png`);
+      await fs.writeFile(thumbnailPath, thumbnailBuffer);
+      console.log('Thumbnail created successfully:', thumbnailPath);
+
       return {
         imageUrl: `${this.baseUrl}/uploads/clothing/${baseName}${fileExt}`,
-        thumbnailUrl: `${this.baseUrl}/uploads/clothing/thumbnails/${baseName}_thumb.jpg`,
+        thumbnailUrl: `${this.baseUrl}/uploads/clothing/thumbnails/${baseName}_thumb.png`,
         backgroundRemovedUrl
       };
     } catch (error) {
@@ -104,8 +106,9 @@ export class ImageService {
         fit: 'cover',
         position: 'center'
       })
-      .jpeg({
-        quality: 80
+      .png({
+        quality: 90,
+        compressionLevel: 6
       })
       .toBuffer();
   }
@@ -119,8 +122,8 @@ export class ImageService {
       // Paths to delete
       const paths = [
         path.join(this.uploadDir, filename),
-        path.join(this.uploadDir, 'thumbnails', `${baseName}_thumb.jpg`),
-        path.join(this.uploadDir, 'processed', `${baseName}_processed.png`)
+        path.join(this.uploadDir, 'thumbnails', `${baseName}_thumb.png`),
+        path.join(this.uploadDir, 'processed', `${baseName}_bg_removed.png`)
       ];
 
       // Delete files (ignore errors for missing files)

@@ -27,7 +27,7 @@ export class AIService {
   private customApiEndpoint: string;
 
   constructor() {
-    this.customApiEndpoint = process.env.CUSTOM_BG_REMOVAL_API || 'https://bg-removal-api-0rnn.onrender.com';
+    this.customApiEndpoint = process.env.CUSTOM_BG_REMOVAL_API || 'http://localhost:8000';
   }
 
   // Remove background from clothing images using your custom API
