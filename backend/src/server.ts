@@ -20,7 +20,7 @@ import moodboardRoutes from './routes/moodboard';
 import weatherRoutes from './routes/weather';
 import stylistRoutes from './routes/stylist';
 
-//For Vercel
+//For Vercel 2
 
 // Import middleware
 import { errorHandler } from './middleware/errorHandler';
