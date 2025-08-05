@@ -445,6 +445,13 @@ class WearableAPI {
     return this.request<ApiResponse<DailySuggestion[]>>(`/api/suggestions/daily${params}`);
   }
 
+  async regenerateDailySuggestions(date?: string): Promise<ApiResponse<DailySuggestion[]>> {
+    return this.request<ApiResponse<DailySuggestion[]>>('/api/suggestions/daily/regenerate', {
+      method: 'POST',
+      body: JSON.stringify({ date }),
+    });
+  }
+
   async rateSuggestion(id: string, rating: number, feedback?: string): Promise<ApiResponse> {
     return this.request<ApiResponse>(`/api/suggestions/${id}/rate`, {
       method: 'POST',

@@ -14,6 +14,8 @@ const Suggestions = () => {
   const [wardrobeItems, setWardrobeItems] = useState<ClothingItem[]>([]);
   const [wardrobeLoading, setWardrobeLoading] = useState(true);
   const [wardrobeError, setWardrobeError] = useState<string | null>(null);
+  const [outfitGenerating, setOutfitGenerating] = useState(false);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   
   // Real location and weather data
   const {
@@ -62,9 +64,66 @@ const Suggestions = () => {
     ]
   });
 
-  // Generate outfit from wardrobe items
+  // Regenerate suggestions using backend API
+  const regenerateSuggestions = async () => {
+    if (wardrobeItems.length === 0) {
+      toast({
+        title: "No Wardrobe Items",
+        description: "Please add some clothing items to your wardrobe first",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setSuggestionsLoading(true);
+    
+    try {
+      const response = await api.regenerateDailySuggestions();
+      
+      if (response.success && response.data && response.data.length > 0) {
+        const suggestion = response.data[0]; // Get the first suggestion
+        
+        // Update current outfit with the new suggestion
+        setCurrentOutfit({
+          occasion: suggestion.occasion || 'Daily Look',
+          style: suggestion.style_reasoning || 'Casual',
+          items: suggestion.primary_outfit?.items || [],
+          stylingTips: suggestion.styling_tips || [
+            'Perfect for today\'s weather',
+            'Comfortable and stylish',
+            'Great for your daily activities'
+          ]
+        });
+        
+        toast({
+          title: "Suggestions Refreshed!",
+          description: "Generated new outfit suggestions based on weather and your wardrobe",
+        });
+      } else {
+        // Fallback to local generation if API fails
+        generateOutfitFromWardrobe();
+      }
+    } catch (error) {
+      console.error('Error regenerating suggestions:', error);
+      
+      // Fallback to local generation
+      generateOutfitFromWardrobe();
+      
+      toast({
+        title: "Using Local Generation",
+        description: "Could not connect to AI service, using local outfit generation",
+        variant: "destructive",
+      });
+    } finally {
+      setSuggestionsLoading(false);
+    }
+  };
+
+  // Generate outfit from wardrobe items (local fallback)
   const generateOutfitFromWardrobe = () => {
     if (wardrobeItems.length === 0) return;
+    
+    setOutfitGenerating(true);
 
     const tops = wardrobeItems.filter(item => 
       item.category === 'tops'
@@ -148,13 +207,20 @@ const Suggestions = () => {
         ...prev,
         items: selectedItems
       }));
+      
+      toast({
+        title: "Outfit Refreshed!",
+        description: "Generated a new outfit suggestion based on your wardrobe",
+      });
     }
+    
+    setOutfitGenerating(false);
   };
 
   // Generate outfit when wardrobe items are loaded
   useEffect(() => {
     if (wardrobeItems.length > 0 && currentOutfit.items.length === 0) {
-      generateOutfitFromWardrobe();
+      regenerateSuggestions();
     }
   }, [wardrobeItems]);
 
@@ -391,10 +457,13 @@ const Suggestions = () => {
                   variant="outline" 
                   size="sm" 
                   className="neomorphic-button w-full sm:w-auto"
-                  onClick={refreshWeather}
-                  disabled={loading}
+                  onClick={() => {
+                    refreshWeather();
+                    regenerateSuggestions();
+                  }}
+                  disabled={loading || suggestionsLoading}
                 >
-                  <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-4 h-4 mr-2 ${loading || suggestionsLoading ? 'animate-spin' : ''}`} />
                   Refresh
                 </Button>
               </div>
@@ -421,10 +490,10 @@ const Suggestions = () => {
                    variant="outline" 
                    size="sm" 
                    className="neomorphic-button flex-1 sm:flex-none"
-                   onClick={generateOutfitFromWardrobe}
-                   disabled={wardrobeItems.length === 0}
+                   onClick={regenerateSuggestions}
+                   disabled={wardrobeItems.length === 0 || suggestionsLoading}
                  >
-                   <RefreshCw className="w-4 h-4" />
+                   <RefreshCw className={`w-4 h-4 ${suggestionsLoading ? 'animate-spin' : ''}`} />
                  </Button>
                  <Button variant="outline" size="sm" className="neomorphic-button flex-1 sm:flex-none">
                    <Share2 className="w-4 h-4" />
@@ -436,7 +505,12 @@ const Suggestions = () => {
                              {/* Outfit Visual */}
                <div>
                  <h3 className="font-semibold text-foreground mb-4">Today's Look</h3>
-                                   {currentOutfit.items.length > 0 ? (
+                                   {suggestionsLoading ? (
+                   <div className="text-center py-8">
+                     <RefreshCw className="w-8 h-8 text-primary animate-spin mx-auto mb-4" />
+                     <p className="text-muted-foreground text-sm">Generating new suggestions...</p>
+                   </div>
+                 ) : currentOutfit.items.length > 0 ? (
                     <div className="grid grid-cols-3 gap-4 justify-items-center">
                       {currentOutfit.items.map((item, index) => (
                         <div key={index} className="w-full max-w-32 aspect-square bg-muted rounded-lg p-4 flex flex-col justify-between overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-200">
@@ -471,16 +545,29 @@ const Suggestions = () => {
               {/* Styling Tips */}
               <div>
                 <h3 className="font-semibold text-foreground mb-4">Styling Tips</h3>
-                <div className="space-y-3">
-                  {currentOutfit.stylingTips.map((tip, index) => (
-                    <div key={index} className="flex items-start gap-3">
-                      <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <span className="text-xs font-bold text-primary">{index + 1}</span>
+                {suggestionsLoading ? (
+                  <div className="space-y-3">
+                    {[1, 2, 3].map((index) => (
+                      <div key={index} className="flex items-start gap-3">
+                        <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <span className="text-xs font-bold text-primary">{index}</span>
+                        </div>
+                        <div className="h-4 bg-muted rounded animate-pulse flex-1"></div>
                       </div>
-                      <p className="text-xs sm:text-sm text-muted-foreground">{tip}</p>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {currentOutfit.stylingTips.map((tip, index) => (
+                      <div key={index} className="flex items-start gap-3">
+                        <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <span className="text-xs font-bold text-primary">{index + 1}</span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-muted-foreground">{tip}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
