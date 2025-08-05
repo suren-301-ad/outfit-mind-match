@@ -20,6 +20,8 @@ import moodboardRoutes from './routes/moodboard';
 import weatherRoutes from './routes/weather';
 import stylistRoutes from './routes/stylist';
 
+//For Vercel
+
 // Import middleware
 import { errorHandler } from './middleware/errorHandler';
 import { authenticateToken } from './middleware/auth';
