@@ -74,6 +74,10 @@ app.use('/uploads', express.static('uploads'));
 // Initialize Passport
 initializePassport(app);
 
+app.get('/', (_req, res) => {
+  res.send('Wearable API is running');
+});
+
 // Health check endpoint
 app.get('/health', (req, res) => {
   res.status(200).json({
