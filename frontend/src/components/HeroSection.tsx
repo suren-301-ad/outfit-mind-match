@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Sparkles, Camera, Palette } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import heroImage from '../assets/hero-wardrobe.jpg';
+// Removed import - using public path instead
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import WeatherOutfitVisualizer from './WeatherOutfitVisualizer';
@@ -40,7 +40,7 @@ const HeroSection = () => {
       {/* Background Image with Overlay */}
       <div className="absolute inset-0">
         <img
-          src="/src/assets/hero-wardrobe.jpg"
+          src="/images/hero-wardrobe.jpg"
           alt="Stylish wardrobe"
           className="w-full h-full object-cover opacity-20"
         />

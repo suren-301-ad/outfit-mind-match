@@ -23,10 +23,10 @@ const WeatherOutfitVisualizer = () => {
       icon: Sun,
       tempRange: [20, 35],
       outfits: [
-        { name: 'T-Shirt', image: '/src/assets/weather-clothes/sunny-tshirt.jpg' },
-        { name: 'Shorts', image: '/src/assets/weather-clothes/sunny-shorts.jpg' },
-        { name: 'Sandals', image: '/src/assets/weather-clothes/sunny-sandals.jpg' },
-        { name: 'Sunglasses', image: '/src/assets/weather-clothes/sunny-sunglasses.jpg' }
+        { name: 'T-Shirt', image: '/images/weather-clothes/sunny-tshirt.jpg' },
+        { name: 'Shorts', image: '/images/weather-clothes/sunny-shorts.jpg' },
+        { name: 'Sandals', image: '/images/weather-clothes/sunny-sandals.jpg' },
+        { name: 'Sunglasses', image: '/images/weather-clothes/sunny-sunglasses.jpg' }
       ]
     },
     {
@@ -35,10 +35,10 @@ const WeatherOutfitVisualizer = () => {
       icon: Cloud,
       tempRange: [15, 25],
       outfits: [
-        { name: 'Casual Shirt', image: '/src/assets/weather-clothes/cloudy-shirt.jpg' },
-        { name: 'Jeans', image: '/src/assets/weather-clothes/cloudy-jeans.jpg' },
-        { name: 'Sneakers', image: '/src/assets/weather-clothes/cloudy-sneakers.jpg' },
-        { name: 'Light Jacket', image: '/src/assets/weather-clothes/cloudy-jacket.jpg' }
+        { name: 'Casual Shirt', image: '/images/weather-clothes/cloudy-shirt.jpg' },
+        { name: 'Jeans', image: '/images/weather-clothes/cloudy-jeans.jpg' },
+        { name: 'Sneakers', image: '/images/weather-clothes/cloudy-sneakers.jpg' },
+        { name: 'Light Jacket', image: '/images/weather-clothes/cloudy-jacket.jpg' }
       ]
     },
     {
@@ -47,10 +47,10 @@ const WeatherOutfitVisualizer = () => {
       icon: CloudRain,
       tempRange: [10, 20],
       outfits: [
-        { name: 'Hoodie', image: '/src/assets/weather-clothes/rainy-hoodie.jpg' },
-        { name: 'Pants', image: '/src/assets/weather-clothes/rainy-pants.jpg' },
-        { name: 'Boots', image: '/src/assets/weather-clothes/rainy-boots.jpg' },
-        { name: 'Umbrella', image: '/src/assets/weather-clothes/rainy-umbrella.jpg' }
+        { name: 'Hoodie', image: '/images/weather-clothes/rainy-hoodie.jpg' },
+        { name: 'Pants', image: '/images/weather-clothes/rainy-pants.jpg' },
+        { name: 'Boots', image: '/images/weather-clothes/rainy-boots.jpg' },
+        { name: 'Umbrella', image: '/images/weather-clothes/rainy-umbrella.jpg' }
       ]
     },
     {
@@ -59,10 +59,10 @@ const WeatherOutfitVisualizer = () => {
       icon: Snowflake,
       tempRange: [-10, 5],
       outfits: [
-        { name: 'Coat', image: '/src/assets/weather-clothes/snowy-coat.jpg' },
-        { name: 'Pants', image: '/src/assets/weather-clothes/snowy-pants.jpg' },
-        { name: 'Boots', image: '/src/assets/weather-clothes/snowy-boots.jpg' },
-        { name: 'Accessories', image: '/src/assets/weather-clothes/snowy-accessories.jpg' }
+        { name: 'Coat', image: '/images/weather-clothes/snowy-coat.jpg' },
+        { name: 'Pants', image: '/images/weather-clothes/snowy-pants.jpg' },
+        { name: 'Boots', image: '/images/weather-clothes/snowy-boots.jpg' },
+        { name: 'Accessories', image: '/images/weather-clothes/snowy-accessories.jpg' }
       ]
     }
   ];
