@@ -21,54 +21,58 @@ const Stores = () => {
   const stores = [
     {
       id: 1,
-      name: "Trendy Boutique",
+      name: "Zara",
       category: "Clothing",
       rating: 4.5,
       distance: "0.3 miles",
-      image: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=400&h=300&fit=crop",
+      image: "https://www.logo.wine/a/logo/Zara_(retailer)/Zara_(retailer)-Logo.wine.svg",
+      website: "https://www.zara.com/",
       items: [
-        { name: "Summer Dress", price: "$89", image: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=200&h=200&fit=crop" },
-        { name: "Denim Jacket", price: "$120", image: "https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=200&h=200&fit=crop" },
-        { name: "Silk Blouse", price: "$95", image: "https://images.unsplash.com/photo-1564257577154-75fd5ac9c8da?w=200&h=200&fit=crop" }
+        { name: "Black T-shirt", price: "$15", image: "https://static.zara.net/assets/public/b6ec/6f07/64d44ed29187/664641d79105/03253320800-000-e1/03253320800-000-e1.jpg?ts=1744043155452&w=750" },
+        { name: "Denim Jacket", price: "$110", image: "https://static.zara.net/assets/public/7a1f/28c2/0fa840ff9a64/9274a9673f6e/04806608400-e1/04806608400-e1.jpg?ts=1740038515675&w=1024" },
+        { name: "Grey Hoodie", price: "$75", image: "https://static.zara.net/assets/public/5f99/0231/d3814b679341/3283b69fc286/00761370803-000-e1/00761370803-000-e1.jpg?ts=1754985839053&w=750 " }
       ]
     },
     {
       id: 2,
-      name: "Vintage Vibes",
-      category: "Vintage",
+      name: "Ralph Lauren Polo",
+      category: "Classical",
       rating: 4.7,
       distance: "0.5 miles",
-      image: "https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=400&h=300&fit=crop",
+      image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTCsfT7RL9fjl5htU6wQkIA4RafgYGJy1kcfw&s",
+      website: "https://www.ralphlauren.com/",
       items: [
-        { name: "90s Windbreaker", price: "$65", image: "https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=200&h=200&fit=crop" },
-        { name: "Vintage Band Tee", price: "$45", image: "https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=200&h=200&fit=crop" },
-        { name: "High-waist Jeans", price: "$78", image: "https://images.unsplash.com/photo-1582418702059-97ebafb35d09?w=200&h=200&fit=crop" }
+        { name: "Black Polo Shirt", price: "$197", image: "https://dtcralphlauren.scene7.com/is/image/PoloGSI/s7-1344711_lifestyle?$rl_4x5_pdp$" },
+        { name: "Chino Trousers", price: "$250", image: "https://dtcralphlauren.scene7.com/is/image/PoloGSI/s7-1378797_lifestyle?$rl_4x5_pdp$" },
+        { name: "Oxford Shirt", price: "$211", image: "https://dtcralphlauren.scene7.com/is/image/PoloGSI/s7-AI710P06688002_lifestyle?$rl_4x5_pdp$" }
       ]
     },
     {
       id: 3,
-      name: "Sneaker Palace",
+      name: "Nike",
       category: "Shoes",
       rating: 4.3,
       distance: "0.7 miles",
-      image: "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=400&h=300&fit=crop",
+      image: "https://upload.wikimedia.org/wikipedia/commons/a/a6/Logo_NIKE.svg",
+      website: "https://www.nike.com/",
       items: [
-        { name: "Air Force 1", price: "$110", image: "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=200&h=200&fit=crop" },
-        { name: "Jordan Retro", price: "$180", image: "https://images.unsplash.com/photo-1552346154-21d32810aba3?w=200&h=200&fit=crop" },
-        { name: "Stan Smiths", price: "$85", image: "https://images.unsplash.com/photo-1465453869711-7e174808ace9?w=200&h=200&fit=crop" }
+        { name: "Air Force 1", price: "$115", image: "https://static.nike.com/a/images/c_limit,w_592,f_auto/t_product_v1/4f37fca8-6bce-43e7-ad07-f57ae3c13142/AIR+FORCE+1+%2707.png" },
+        { name: "SB Malor", price: "$52", image: "https://static.nike.com/a/images/c_limit,w_592,f_auto/t_product_v1/cf06f428-ac43-4088-bff0-9fed72784560/NIKE+SB+MALOR.png" },
+        { name: "Field General", price: "$85", image: "https://static.nike.com/a/images/c_limit,w_592,f_auto/t_product_v1/8c131bd2-a6ba-4772-aeb5-35f914491971/WMNS+NIKE+FIELD+GENERAL.png" }
       ]
     },
     {
       id: 4,
-      name: "Lux Fashion House",
+      name: "Loro Piana",
       category: "Luxury",
       rating: 4.8,
       distance: "1.2 miles",
-      image: "https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=400&h=300&fit=crop",
+      image: "https://logos-world.net/wp-content/uploads/2024/07/Loro-Piana-Logo.jpg",
+      website: "https://www.loropiana.com/",
       items: [
-        { name: "Designer Handbag", price: "$450", image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=200&h=200&fit=crop" },
-        { name: "Silk Scarf", price: "$120", image: "https://images.unsplash.com/photo-1601924994987-69e26d50dc26?w=200&h=200&fit=crop" },
-        { name: "Gold Watch", price: "$890", image: "https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=200&h=200&fit=crop" }
+        { name: "Polo Shirt", price: "$800", image: "https://media.loropiana.com/PRODUCTS/HYBRIS/FAO/FAO9899/M0WB/FR/8A430813-CA9D-44D7-92E2-C1E96B54F185_FAO9899_M0WB_MEDIUM.jpg?sw=620&sh=868" },
+        { name: "Sottile Polo Shirt", price: "$1250", image: "https://media.loropiana.com/PRODUCTS/HYBRIS/FAO/FAO5066/W000/FR/C7EC5121-155A-4F71-965E-28DECE1CC4FE_FAO5066_W000_MEDIUM.jpg?sw=560&sh=783" },
+        { name: "Tori Polo Shirt", price: "$125", image: "https://media.loropiana.com/PRODUCTS/HYBRIS/FAN/FAN8887/J2BK/FR/A7F76662-476F-4C1A-A099-24E48D8F53EC_FAN8887_J2BK_SMALL.jpg?sw=290&sh=406" }
       ]
     }
   ];
@@ -202,10 +206,16 @@ const Stores = () => {
                   <div className="lg:w-2/3">
                     <div className="flex items-center justify-between mb-4">
                       <h4 className="font-medium text-foreground">Featured Items</h4>
-                      <Button variant="ghost" size="sm" className="text-primary">
-                        <ExternalLink className="w-4 h-4 mr-1" />
-                        Visit Store
-                      </Button>
+                      <a 
+                        href={store.website} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                      >
+                        <Button variant="ghost" size="sm" className="text-primary">
+                          <ExternalLink className="w-4 h-4 mr-1" />
+                          Visit Store
+                        </Button>
+                      </a>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       {store.items.map((item, index) => {

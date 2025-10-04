@@ -218,8 +218,7 @@ const AIStyleAssistant = () => {
     "What colors go well with navy blue?",
     "Summer outfit ideas for hot weather",
     "How to accessorize a basic outfit?",
-    "What's trending in fashion right now?",
-    "What should I add to my outfit today?"
+    "What's trending in fashion right now?"
   ];
 
   const handleSendMessage = async () => {
@@ -333,10 +332,6 @@ const AIStyleAssistant = () => {
       return "For hot weather, focus on breathable fabrics like linen, cotton, and lightweight blends. Try flowy midi dresses, wide-leg trousers with tank tops, or linen shirts with shorts. Light colors reflect heat, and don't forget a stylish hat and sunglasses!";
     }
     
-    if (input.includes('add to my outfit today') || input.includes('what should i add')) {
-      return "A watch! A classic timepiece is the perfect finishing touch to any outfit. It adds sophistication, shows attention to detail, and is both functional and stylish. Whether you choose a leather strap for casual looks or a metal bracelet for more formal occasions, a watch instantly elevates your style and shows you value both fashion and punctuality.";
-    }
-    
     return "That's a great question! I'd recommend considering your body type, the occasion, and your personal style preferences. Would you like me to provide more specific suggestions based on any particular event or look you're going for?";
   };
 
@@ -349,31 +344,7 @@ const AIStyleAssistant = () => {
       navigate('/signin', { state: { from: { pathname: '/ai-stylist' } } });
       return;
     }
-
-    // Add user message
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: question,
-      timestamp: new Date()
-    };
-
-    setMessages(prev => [...prev, userMessage]);
-    setIsTyping(true);
-
-    // Simulate thinking time with a delay
-    setTimeout(() => {
-      // Generate response using local fallback
-      const aiResponse: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: generateAIResponse(question),
-        timestamp: new Date()
-      };
-
-      setMessages(prev => [...prev, aiResponse]);
-      setIsTyping(false);
-    }, 1500); // 1.5 second delay to simulate thinking
+    setNewMessage(question);
   };
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {

@@ -32,14 +32,14 @@ const Feed = () => {
       id: 1,
       user: {
         name: "Emma Wilson",
-        avatar: "https://images.unsplash.com/photo-1494790108755-2616b96a8ab7?w=150&h=150&fit=crop&crop=face",
+        avatar: "https://i.pinimg.com/280x280_RS/1c/b4/51/1cb451f06494583a8ac49b4474eea080.jpg",
         verified: true
       },
       outfit: {
         description: "Casual Friday vibes! Love mixing vintage pieces with modern accessories 💫",
-        image: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=600&h=800&fit=crop",
+        image: "https://i.pinimg.com/736x/59/88/e4/5988e45f8ba04fd0cdeb3135dbb6e36a.jpg",
         tags: ["Casual", "Vintage", "Friday"],
-        items: ["Vintage denim jacket", "White cotton tee", "High-waist jeans", "Leather boots"]
+        items: ["Brown cotton jacket", "White cotton crop top", "High-waist jeans", "White Air Force 1"]
       },
       stats: { likes: 142, comments: 23 },
       timeAgo: "2h"
@@ -47,15 +47,15 @@ const Feed = () => {
     {
       id: 2,
       user: {
-        name: "Sophie Chen",
-        avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face",
+        name: "Michael Smith",
+        avatar: "https://cdn-icons-png.flaticon.com/512/847/847969.png",
         verified: false
       },
       outfit: {
-        description: "Ready for date night ✨ Went for an elegant but not too formal look",
-        image: "https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=600&h=800&fit=crop",
+        description: "Ready for date night! Went for an elegant but not too formal look",
+        image: "https://i.pinimg.com/736x/24/7f/73/247f735a9bae745678258414c2472625.jpg",
         tags: ["Date Night", "Elegant", "Formal"],
-        items: ["Black midi dress", "Gold jewelry", "Nude heels", "Small crossbody bag"]
+        items: ["Black button-down cardigan", "Sirlver watch", "Glasses", "Black straight pants"]
       },
       stats: { likes: 89, comments: 15 },
       timeAgo: "4h"
@@ -64,14 +64,14 @@ const Feed = () => {
       id: 3,
       user: {
         name: "Alex Rivera",
-        avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face",
+        avatar: "https://i.pinimg.com/736x/a5/66/27/a566276452029d20e32bc2476f457968.jpg",
         verified: true
       },
       outfit: {
-        description: "Street style inspiration from Tokyo 🏙️ Bold patterns and vibrant colors",
-        image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=600&h=800&fit=crop",
-        tags: ["Streetwear", "Bold", "Tokyo"],
-        items: ["Graphic oversized tee", "Cargo pants", "Chunky sneakers", "Statement cap"]
+        description: "Went for an old money look today — kept it simple with tailored pieces and muted tones. Nothing flashy, just classic and clean.",
+        image: "https://i.pinimg.com/564x/27/c4/15/27c4152d9093f864eb663e69b2c58b3a.jpg",
+        tags: ["Old Money", "Classic", "Luxury"],
+        items: ["Beige Knit skipper polo", "Beige classical pants", "BLack leather loafers"]
       },
       stats: { likes: 256, comments: 41 },
       timeAgo: "6h"
@@ -80,14 +80,14 @@ const Feed = () => {
       id: 4,
       user: {
         name: "Maya Patel",
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=face",
+        avatar: "https://cdn-icons-png.flaticon.com/512/847/847969.png",
         verified: false
       },
       outfit: {
         description: "Business meeting ready! Power dressing with a feminine touch 💼",
-        image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&h=800&fit=crop",
+        image: "https://i.pinimg.com/736x/26/5f/44/265f44f902dc54aecd913e884759f317.jpg",
         tags: ["Business", "Professional", "Power"],
-        items: ["Tailored blazer", "Silk blouse", "Pencil skirt", "Classic pumps"]
+        items: ["Navy turtleneck", "Navy paperback trousers", "Brown belt"]
       },
       stats: { likes: 178, comments: 32 },
       timeAgo: "8h"
@@ -411,12 +411,32 @@ const Feed = () => {
                 </div>
 
                 {/* Outfit Image */}
-                <div className="relative">
+                {/* <div className="relative">
                   <img
                     src={post.outfit.image}
                     alt="Outfit"
                     className="w-full h-96 object-cover"
                   />
+                </div> */}
+                <div className="w-full max-h-[600px] bg-background flex items-center justify-center rounded-lg overflow-hidden">
+                  {post.outfit.video ? (
+                    <video
+                      src={post.outfit.video}
+                      poster={post.outfit.poster}
+                      controls
+                      playsInline
+                      preload="auto"
+                      className="max-w-full max-h-[600px] object-contain"
+                    >
+                      <track kind="captions" />
+                    </video>
+                  ) : (
+                    <img
+                      src={post.outfit.image}
+                      alt="Outfit"
+                      className="max-w-full max-h-[600px] object-contain"
+                    />
+                  )}
                 </div>
 
                 {/* Post Actions */}
